@@ -1,20 +1,42 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
 import { DEFAULT_REGION } from '../api/constants';
 
 export default function MapScreen() {
   return (
-    <MapView
-      provider={PROVIDER_GOOGLE}
-      style={styles.map}
-      initialRegion={DEFAULT_REGION}
-    />
+    <View style={styles.container}>
+      <MapView
+        provider={PROVIDER_GOOGLE}
+        style={styles.map}
+        initialRegion={DEFAULT_REGION}
+      />
+      <View style={styles.titleBox}>
+        <Text style={styles.title}>GeoQuest</Text>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  map: {
+  container: {
     flex: 1,
+  },
+  map: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  titleBox: {
+    position: 'absolute',
+    top: 48,
+    alignSelf: 'center',
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#222',
   },
 });
