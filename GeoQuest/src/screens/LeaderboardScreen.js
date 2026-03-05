@@ -1,18 +1,21 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import ScreenMessage from '../components/ScreenMessage';
 
 export default function LeaderboardScreen() {
   return (
-    <View style={styles.container}>
-      <Text>LeaderboardScreen</Text>
+    <View style={styles.root}>
+      <ScreenMessage
+        title="Leaderboard"
+        detail="Rankings and scores will appear here."
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  root: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: '#fff',
   },
 });

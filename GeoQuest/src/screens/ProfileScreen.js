@@ -1,18 +1,21 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import ScreenMessage from '../components/ScreenMessage';
 
 export default function ProfileScreen() {
   return (
-    <View style={styles.container}>
-      <Text>ProfileScreen</Text>
+    <View style={styles.root}>
+      <ScreenMessage
+        title="Profile"
+        detail="User and event selection will appear here."
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  root: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: '#fff',
   },
 });
