@@ -22,7 +22,16 @@ export default function MapScreen() {
       <MapView
         provider={PROVIDER_GOOGLE}
         style={styles.map}
-        initialRegion={DEFAULT_REGION}
+        region={
+          userLocation
+            ? {
+                latitude: userLocation.latitude,
+                longitude: userLocation.longitude,
+                latitudeDelta: DEFAULT_REGION.latitudeDelta,
+                longitudeDelta: DEFAULT_REGION.longitudeDelta,
+              }
+            : DEFAULT_REGION
+        }
       />
       <View style={styles.titleBox}>
         <Text style={styles.title}>GeoQuest</Text>
