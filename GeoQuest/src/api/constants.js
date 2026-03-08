@@ -6,3 +6,10 @@ export const STORAGE_KEYS = {
   CURRENT_EVENT: 'current_event',
   CURRENT_PLAYER: 'current_player',
 };
+
+export const DEFAULT_REGION = {
+  latitude: 51.4085,
+  longitude: -0.3064,
+  latitudeDelta: 0.05,
+  longitudeDelta: 0.05,
+};
