@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { PROVIDER_GOOGLE, Marker, Circle } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { DEFAULT_REGION } from '../api/constants';
 
@@ -32,7 +32,22 @@ export default function MapScreen() {
               }
             : DEFAULT_REGION
         }
-      />
+      >
+        {userLocation && (
+          <>
+            <Marker coordinate={{ latitude: userLocation.latitude, longitude: userLocation.longitude }}>
+              <View style={styles.userDot} />
+            </Marker>
+            <Circle
+              center={{ latitude: userLocation.latitude, longitude: userLocation.longitude }}
+              radius={40}
+              fillColor="rgba(0,122,255,0.15)"
+              strokeColor="rgba(0,122,255,0.5)"
+              strokeWidth={1}
+            />
+          </>
+        )}
+      </MapView>
       <View style={styles.titleBox}>
         <Text style={styles.title}>GeoQuest</Text>
       </View>
@@ -60,5 +75,13 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
     color: '#222',
+  },
+  userDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: '#007AFF',
+    borderWidth: 2,
+    borderColor: '#fff',
   },
 });
