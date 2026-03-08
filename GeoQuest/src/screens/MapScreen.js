@@ -1,9 +1,22 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
+import * as Location from 'expo-location';
 import { DEFAULT_REGION } from '../api/constants';
 
 export default function MapScreen() {
+  const [userLocation, setUserLocation] = useState(null);
+
+  useEffect(() => {
+    async function getLocation() {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') return;
+      const location = await Location.getCurrentPositionAsync();
+      setUserLocation(location.coords);
+    }
+    getLocation();
+  }, []);
+
   return (
     <View style={styles.container}>
       <MapView
