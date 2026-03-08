@@ -1,6 +1,13 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useStore } from '../api/useStore';
+
+const DUMMY_USERS = [
+  { id: 1, username: 'alice' },
+  { id: 2, username: 'bob' },
+  { id: 3, username: 'carol' },
+  { id: 4, username: 'dave' },
+];
 
 function formatStored(value) {
   if (value == null) return '—';
@@ -9,7 +16,7 @@ function formatStored(value) {
 }
 
 export default function ProfileScreen() {
-  const [selectedUser] = useStore('selectedUser');
+  const [selectedUser, setSelectedUser] = useStore('selectedUser');
   const [selectedEvent] = useStore('selectedEvent');
 
   return (
@@ -17,12 +24,27 @@ export default function ProfileScreen() {
       <Text style={styles.storeLine}>User: {formatStored(selectedUser)}</Text>
       <Text style={styles.storeLine}>Event: {formatStored(selectedEvent)}</Text>
 
-      <Pressable
-        onPress={() => {}}
-        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-      >
-        <Text style={styles.buttonLabel}>Select User</Text>
-      </Pressable>
+      <Text style={styles.listHeading}>Users</Text>
+      <FlatList
+        data={DUMMY_USERS}
+        keyExtractor={(item) => String(item.id)}
+        style={styles.userList}
+        renderItem={({ item }) => {
+          const isSelected = selectedUser?.id === item.id;
+          return (
+            <Pressable
+              onPress={() => setSelectedUser(item)}
+              style={({ pressed }) => [
+                styles.userRow,
+                isSelected && styles.userRowSelected,
+                pressed && !isSelected && styles.userRowPressed,
+              ]}
+            >
+              <Text style={styles.userRowText}>{item.username}</Text>
+            </Pressable>
+          );
+        }}
+      />
 
       <Pressable
         onPress={() => {}}
@@ -40,9 +62,34 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     paddingHorizontal: 20,
     paddingTop: 24,
-    gap: 16,
+    gap: 12,
   },
   storeLine: {
+    fontSize: 16,
+  },
+  listHeading: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  userList: {
+    flexGrow: 0,
+    maxHeight: 220,
+  },
+  userRow: {
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    backgroundColor: '#e8e8e8',
+    marginBottom: 8,
+  },
+  userRowSelected: {
+    backgroundColor: '#c8e6c9',
+  },
+  userRowPressed: {
+    opacity: 0.85,
+  },
+  userRowText: {
     fontSize: 16,
   },
   button: {
@@ -51,6 +98,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#e8e8e8',
     alignItems: 'center',
+    marginTop: 'auto',
+    marginBottom: 24,
   },
   buttonPressed: {
     opacity: 0.85,
