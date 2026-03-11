@@ -1,23 +1,35 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export function useStore(storageKey) {
   const [value, setValueState] = useState(undefined);
+  const storageKeyRef = useRef(storageKey);
 
   useEffect(() => {
+    if (storageKeyRef.current !== storageKey) {
+      storageKeyRef.current = storageKey;
+      setValueState(undefined);
+    }
+
     let cancelled = false;
 
     (async () => {
       try {
         const raw = await AsyncStorage.getItem(storageKey);
-        if (cancelled || raw === null) return;
+        if (cancelled) return;
+        if (raw === null) {
+          setValueState(undefined);
+          return;
+        }
         try {
           setValueState(JSON.parse(raw));
         } catch {
           setValueState(raw);
         }
       } catch {
-        
+        if (!cancelled) {
+          setValueState(undefined);
+        }
       }
     })();
 
