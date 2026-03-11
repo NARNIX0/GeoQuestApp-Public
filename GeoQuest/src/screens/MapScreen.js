@@ -1,16 +1,55 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { PROVIDER_GOOGLE, Marker, Circle } from 'react-native-maps';
+import * as Location from 'expo-location';
 import { DEFAULT_REGION } from '../api/constants';
+import updateUserLocation from '../api/updateUserLocation';
 
 export default function MapScreen() {
+  const [userLocation, setUserLocation] = useState(null);
+
+  useEffect(() => {
+    async function getLocation() {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') return;
+      const location = await Location.getCurrentPositionAsync();
+      setUserLocation(location.coords);
+      updateUserLocation(1, location.coords.latitude, location.coords.longitude);
+    }
+    getLocation();
+  }, []);
+
   return (
     <View style={styles.container}>
       <MapView
         provider={PROVIDER_GOOGLE}
         style={styles.map}
-        initialRegion={DEFAULT_REGION}
-      />
+        region={
+          userLocation
+            ? {
+                latitude: userLocation.latitude,
+                longitude: userLocation.longitude,
+                latitudeDelta: DEFAULT_REGION.latitudeDelta,
+                longitudeDelta: DEFAULT_REGION.longitudeDelta,
+              }
+            : DEFAULT_REGION
+        }
+      >
+        {userLocation && (
+          <>
+            <Marker coordinate={{ latitude: userLocation.latitude, longitude: userLocation.longitude }}>
+              <View style={styles.userDot} />
+            </Marker>
+            <Circle
+              center={{ latitude: userLocation.latitude, longitude: userLocation.longitude }}
+              radius={40}
+              fillColor="rgba(0,122,255,0.15)"
+              strokeColor="rgba(0,122,255,0.5)"
+              strokeWidth={1}
+            />
+          </>
+        )}
+      </MapView>
       <View style={styles.titleBox}>
         <Text style={styles.title}>GeoQuest</Text>
       </View>
@@ -38,5 +77,13 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
     color: '#222',
+  },
+  userDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: '#007AFF',
+    borderWidth: 2,
+    borderColor: '#fff',
   },
 });
