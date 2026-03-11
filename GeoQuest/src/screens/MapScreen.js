@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Marker, Circle } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { DEFAULT_REGION } from '../api/constants';
+import updateUserLocation from '../api/updateUserLocation';
 
 export default function MapScreen() {
   const [userLocation, setUserLocation] = useState(null);
@@ -13,6 +14,7 @@ export default function MapScreen() {
       if (status !== 'granted') return;
       const location = await Location.getCurrentPositionAsync();
       setUserLocation(location.coords);
+      updateUserLocation(1, location.coords.latitude, location.coords.longitude);
     }
     getLocation();
   }, []);
