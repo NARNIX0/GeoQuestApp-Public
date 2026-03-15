@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Marker, Circle } from 'react-native-maps';
 import * as Location from 'expo-location';
-import { DEFAULT_REGION } from '../api/constants';
+import { DEFAULT_REGION, API_KEY } from '../api/constants';
 import updateUserLocation from '../api/updateUserLocation';
+import useLoad from '../api/useLoad';
 
 export default function MapScreen() {
   const [userLocation, setUserLocation] = useState(null);
+  const [caches, , isLoading] = useLoad(`/caches/events/1?key=${API_KEY}`);
 
   useEffect(() => {
     async function getLocation() {
@@ -49,6 +51,14 @@ export default function MapScreen() {
             />
           </>
         )}
+        {caches.map((cache) => (
+          <Marker
+            key={cache.CacheID}
+            coordinate={{ latitude: cache.CacheLatitude, longitude: cache.CacheLongitude }}
+          >
+            <View style={styles.cacheDot} />
+          </Marker>
+        ))}
       </MapView>
       <View style={styles.titleBox}>
         <Text style={styles.title}>GeoQuest</Text>
@@ -83,6 +93,14 @@ const styles = StyleSheet.create({
     height: 14,
     borderRadius: 7,
     backgroundColor: '#007AFF',
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
+  cacheDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: '#F5A623',
     borderWidth: 2,
     borderColor: '#fff',
   },
