@@ -1,11 +1,11 @@
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { API_KEY } from '../api/constants';
 import useLoad from '../api/useLoad';
 import CacheItem from '../components/CacheItem';
 import ScreenMessage from '../components/ScreenMessage';
 
-export default function CacheListScreen() {
+export default function CacheListScreen({ navigation }) {
   const [caches, , isLoading] = useLoad(`/caches?key=${API_KEY}`);
 
   if (isLoading) {
@@ -17,7 +17,13 @@ export default function CacheListScreen() {
       <FlatList
         data={caches}
         keyExtractor={(item) => String(item.CacheID)}
-        renderItem={({ item }) => <CacheItem cache={item} isFound={false} />}
+        renderItem={({ item }) => (
+          <Pressable
+            onPress={() => navigation.navigate('CacheDetailScreen', { cache: item })}
+          >
+            <CacheItem cache={item} isFound={false} />
+          </Pressable>
+        )}
       />
     </View>
   );
