@@ -1,4 +1,4 @@
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { API_KEY } from '../api/constants';
 import useLoad from '../api/useLoad';
@@ -12,11 +12,22 @@ export default function CacheListScreen({ navigation }) {
     return <ScreenMessage loading title="Loading caches..." />;
   }
 
+  if (!caches?.length) {
+    return (
+      <ScreenMessage
+        title="No caches yet"
+        detail="Caches for this event will appear here once they are available."
+      />
+    );
+  }
+
   return (
     <View style={styles.container}>
+      <Text style={styles.title}>Caches</Text>
       <FlatList
         data={caches}
         keyExtractor={(item) => String(item.CacheID)}
+        contentContainerStyle={styles.listContent}
         renderItem={({ item }) => (
           <Pressable
             onPress={() => navigation.navigate('CacheDetailScreen', { cache: item })}
@@ -33,7 +44,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: '600',
+    marginHorizontal: 20,
+    marginTop: 20,
+    marginBottom: 12,
+  },
+  listContent: {
     paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingBottom: 24,
   },
 });
