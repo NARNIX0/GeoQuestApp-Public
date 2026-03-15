@@ -1,7 +1,8 @@
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import { API_KEY } from '../api/constants';
 import useLoad from '../api/useLoad';
+import CacheItem from '../components/CacheItem';
 import ScreenMessage from '../components/ScreenMessage';
 
 export default function CacheListScreen() {
@@ -16,7 +17,7 @@ export default function CacheListScreen() {
       <FlatList
         data={caches}
         keyExtractor={(item) => String(item.CacheID)}
-        renderItem={({ item }) => <Text style={styles.itemText}>{item.CacheName}</Text>}
+        renderItem={({ item }) => <CacheItem cache={item} isFound={false} />}
       />
     </View>
   );
@@ -28,9 +29,5 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     paddingHorizontal: 20,
     paddingTop: 20,
-  },
-  itemText: {
-    fontSize: 16,
-    marginBottom: 12,
   },
 });
