@@ -1,18 +1,103 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { useRoute } from '@react-navigation/native';
+import * as Location from 'expo-location';
+import getDistance from '../utils/getDistance';
 
 export default function CacheDetailScreen() {
+  const route = useRoute();
+  const { cache } = route.params;
+  const [distance, setDistance] = useState(null);
+
+  useEffect(() => {
+    async function fetchDistance() {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') return;
+      const location = await Location.getCurrentPositionAsync();
+      const metres = getDistance(
+        location.coords.latitude,
+        location.coords.longitude,
+        cache.CacheLatitude,
+        cache.CacheLongitude
+      );
+      setDistance(Math.round(metres));
+    }
+    fetchDistance();
+  }, []);
+
   return (
-    <View style={styles.container}>
-      <Text>CacheDetailScreen</Text>
-    </View>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text style={styles.name}>{cache.CacheName}</Text>
+      <Text style={styles.description}>{cache.CacheDescription}</Text>
+      <View style={styles.hintBox}>
+        <Text style={styles.hintLabel}>Clue</Text>
+        <Text style={styles.hintText}>{cache.CacheHint}</Text>
+      </View>
+      <View style={styles.distanceBox}>
+        <Text style={styles.distanceLabel}>Distance</Text>
+        <Text style={styles.distanceValue}>
+          {distance !== null ? `${distance} m` : 'Calculating...'}
+        </Text>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: '#121212',
+  },
+  content: {
+    padding: 20,
+  },
+  name: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: '#fff',
+    marginBottom: 16,
+  },
+  description: {
+    fontSize: 16,
+    color: '#ccc',
+    lineHeight: 24,
+    marginBottom: 24,
+  },
+  hintBox: {
+    backgroundColor: '#1e1e1e',
+    borderRadius: 10,
+    padding: 16,
+    marginBottom: 16,
+  },
+  hintLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#F5A623',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginBottom: 8,
+  },
+  hintText: {
+    fontSize: 15,
+    color: '#ccc',
+    lineHeight: 22,
+  },
+  distanceBox: {
+    backgroundColor: '#1e1e1e',
+    borderRadius: 10,
+    padding: 16,
+  },
+  distanceLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#007AFF',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginBottom: 8,
+  },
+  distanceValue: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#fff',
   },
 });
