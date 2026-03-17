@@ -1,10 +1,41 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
-export default function CacheListScreen() {
+import { API_KEY } from '../api/constants';
+import useLoad from '../api/useLoad';
+import CacheItem from '../components/CacheItem';
+import ScreenMessage from '../components/ScreenMessage';
+
+export default function CacheListScreen({ navigation }) {
+  const [caches, , isLoading] = useLoad(`/caches?key=${API_KEY}`);
+
+  if (isLoading) {
+    return <ScreenMessage loading title="Loading caches..." />;
+  }
+
+  if (!caches?.length) {
+    return (
+      <ScreenMessage
+        title="No caches yet"
+        detail="Caches for this event will appear here once they are available."
+      />
+    );
+  }
+
   return (
     <View style={styles.container}>
-      <Text>CacheListScreen</Text>
+      <Text style={styles.title}>Caches</Text>
+      <FlatList
+        data={caches}
+        keyExtractor={(item) => String(item.CacheID)}
+        contentContainerStyle={styles.listContent}
+        renderItem={({ item }) => (
+          <Pressable
+            onPress={() => navigation.navigate('CacheDetailScreen', { cache: item })}
+          >
+            <CacheItem cache={item} isFound={false} />
+          </Pressable>
+        )}
+      />
     </View>
   );
 }
@@ -12,7 +43,17 @@ export default function CacheListScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: '#fff',
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: '600',
+    marginHorizontal: 20,
+    marginTop: 20,
+    marginBottom: 12,
+  },
+  listContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 24,
   },
 });

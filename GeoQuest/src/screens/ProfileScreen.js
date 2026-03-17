@@ -22,6 +22,7 @@ function summaryLine(value, fallback) {
   return String(value);
 }
 
+
 export default function ProfileScreen() {
   const [selectedUser, setSelectedUser] = useStore('selectedUser');
   const [selectedEvent, setSelectedEvent] = useStore('selectedEvent');
