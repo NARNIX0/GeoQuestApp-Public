@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Marker, Circle } from 'react-native-maps';
 import * as Location from 'expo-location';
+import { useNavigation } from '@react-navigation/native';
 import { DEFAULT_REGION, API_KEY } from '../api/constants';
 import updateUserLocation from '../api/updateUserLocation';
 import useLoad from '../api/useLoad';
 
 export default function MapScreen() {
+  const navigation = useNavigation();
   const [userLocation, setUserLocation] = useState(null);
   const [caches, , isLoading] = useLoad(`/caches/events/1?key=${API_KEY}`);
 
@@ -55,6 +57,7 @@ export default function MapScreen() {
           <Marker
             key={cache.CacheID}
             coordinate={{ latitude: cache.CacheLatitude, longitude: cache.CacheLongitude }}
+            onPress={() => navigation.navigate('CacheDetailScreen', { cache })}
           >
             <View style={styles.cacheDot} />
           </Marker>
