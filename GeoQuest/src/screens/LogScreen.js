@@ -5,6 +5,17 @@ import { useFocusEffect } from '@react-navigation/native';
 import useFinds from '../api/useFinds';
 import ScreenMessage from '../components/ScreenMessage';
 
+function formatFindDate(value) {
+  if (!value) return 'Unknown date';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Unknown date';
+  return date.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 export default function LogScreen() {
   const [finds, isLoading, reload] = useFinds();
 
@@ -29,9 +40,7 @@ export default function LogScreen() {
 
   const renderRow = ({ item }) => {
     const cacheName = item?.FindCache?.CacheName ?? 'Unknown cache';
-    const dateText = item?.FindDatetime
-      ? new Date(item.FindDatetime).toLocaleString()
-      : 'Unknown date';
+    const dateText = formatFindDate(item?.FindDatetime);
 
     return (
       <View style={styles.row}>
@@ -43,6 +52,7 @@ export default function LogScreen() {
 
   return (
     <View style={styles.container}>
+      <Text style={styles.title}>Find Log</Text>
       <FlatList
         data={finds}
         keyExtractor={(item) => String(item.FindID)}
@@ -56,26 +66,35 @@ export default function LogScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#111827',
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: '600',
+    color: '#f9fafb',
+    marginHorizontal: 20,
+    marginTop: 20,
+    marginBottom: 12,
   },
   listContent: {
     paddingHorizontal: 20,
-    paddingVertical: 20,
+    paddingBottom: 28,
   },
   row: {
-    backgroundColor: '#f3f3f3',
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginBottom: 10,
+    backgroundColor: '#1f2937',
+    borderRadius: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    marginBottom: 12,
   },
   cacheName: {
     fontSize: 16,
     fontWeight: '600',
-    marginBottom: 4,
+    color: '#f9fafb',
+    marginBottom: 6,
   },
   dateText: {
     fontSize: 14,
-    opacity: 0.7,
+    color: '#9ca3af',
   },
 });
