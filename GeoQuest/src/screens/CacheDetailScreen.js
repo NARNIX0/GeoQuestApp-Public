@@ -7,23 +7,35 @@ import getDistance from '../utils/getDistance';
 export default function CacheDetailScreen() {
   const route = useRoute();
   const { cache } = route.params;
-  const [distance, setDistance] = useState(null);
+  const [userLocation, setUserLocation] = useState(null);
 
   useEffect(() => {
-    async function fetchDistance() {
+    let subscription;
+    async function startWatching() {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') return;
-      const location = await Location.getCurrentPositionAsync();
-      const metres = getDistance(
-        location.coords.latitude,
-        location.coords.longitude,
-        cache.CacheLatitude,
-        cache.CacheLongitude
+      subscription = await Location.watchPositionAsync(
+        { accuracy: Location.Accuracy.High, distanceInterval: 0 },
+        (location) => setUserLocation(location.coords)
       );
-      setDistance(Math.round(metres));
     }
-    fetchDistance();
+    startWatching();
+    return () => {
+      if (subscription) subscription.remove();
+    };
   }, []);
+
+  const distance =
+    userLocation !== null
+      ? Math.round(
+          getDistance(
+            userLocation.latitude,
+            userLocation.longitude,
+            cache.CacheLatitude,
+            cache.CacheLongitude
+          )
+        )
+      : null;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
