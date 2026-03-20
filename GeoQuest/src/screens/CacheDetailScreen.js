@@ -6,6 +6,8 @@ import { Magnetometer } from 'expo-sensors';
 import getDistance from '../utils/getDistance';
 import getBearing, { bearingToLabel } from '../utils/getBearing';
 
+const UNLOCK_THRESHOLD_METRES = 30;
+
 export default function CacheDetailScreen() {
   const route = useRoute();
   const { cache } = route.params;
@@ -65,6 +67,8 @@ export default function CacheDetailScreen() {
         )
       : null;
 
+  const isUnlocked = distance !== null && distance <= UNLOCK_THRESHOLD_METRES;
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.name}>{cache.CacheName}</Text>
@@ -83,6 +87,16 @@ export default function CacheDetailScreen() {
         <Text style={styles.compassLabel}>Direction</Text>
         <Text style={styles.compassValue}>
           {directionLabel !== null ? directionLabel : 'Calculating...'}
+        </Text>
+      </View>
+      <View style={[styles.unlockBox, isUnlocked ? styles.unlockBoxOpen : styles.unlockBoxLocked]}>
+        <Text style={styles.unlockIcon}>{isUnlocked ? '🔓' : '🔒'}</Text>
+        <Text style={styles.unlockText}>
+          {isUnlocked
+            ? 'Cache unlocked — you are close enough!'
+            : distance !== null
+            ? `${distance - UNLOCK_THRESHOLD_METRES} m to go to unlock`
+            : 'Waiting for location...'}
         </Text>
       </View>
     </ScrollView>
@@ -164,5 +178,31 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '700',
     color: '#fff',
+  },
+  unlockBox: {
+    borderRadius: 10,
+    padding: 16,
+    marginTop: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  unlockBoxLocked: {
+    backgroundColor: '#2a1a1a',
+    borderWidth: 1,
+    borderColor: '#FF3B30',
+  },
+  unlockBoxOpen: {
+    backgroundColor: '#1a2a1a',
+    borderWidth: 1,
+    borderColor: '#34C759',
+  },
+  unlockIcon: {
+    fontSize: 24,
+  },
+  unlockText: {
+    fontSize: 15,
+    color: '#fff',
+    flexShrink: 1,
   },
 });
