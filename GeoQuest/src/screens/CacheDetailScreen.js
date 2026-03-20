@@ -2,12 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import * as Location from 'expo-location';
+import { Magnetometer } from 'expo-sensors';
 import getDistance from '../utils/getDistance';
+import getBearing, { bearingToLabel } from '../utils/getBearing';
 
 export default function CacheDetailScreen() {
   const route = useRoute();
   const { cache } = route.params;
   const [userLocation, setUserLocation] = useState(null);
+  const [deviceHeading, setDeviceHeading] = useState(0);
 
   useEffect(() => {
     let subscription;
@@ -25,6 +28,16 @@ export default function CacheDetailScreen() {
     };
   }, []);
 
+  useEffect(() => {
+    Magnetometer.setUpdateInterval(300);
+    const sub = Magnetometer.addListener(({ x, y }) => {
+      let heading = (Math.atan2(y, x) * 180) / Math.PI;
+      if (heading < 0) heading += 360;
+      setDeviceHeading(heading);
+    });
+    return () => sub.remove();
+  }, []);
+
   const distance =
     userLocation !== null
       ? Math.round(
@@ -34,6 +47,21 @@ export default function CacheDetailScreen() {
             cache.CacheLatitude,
             cache.CacheLongitude
           )
+        )
+      : null;
+
+  const directionLabel =
+    userLocation !== null
+      ? bearingToLabel(
+          (getBearing(
+            userLocation.latitude,
+            userLocation.longitude,
+            cache.CacheLatitude,
+            cache.CacheLongitude
+          ) -
+            deviceHeading +
+            360) %
+            360
         )
       : null;
 
@@ -49,6 +77,12 @@ export default function CacheDetailScreen() {
         <Text style={styles.distanceLabel}>Distance</Text>
         <Text style={styles.distanceValue}>
           {distance !== null ? `${distance} m` : 'Calculating...'}
+        </Text>
+      </View>
+      <View style={styles.compassBox}>
+        <Text style={styles.compassLabel}>Direction</Text>
+        <Text style={styles.compassValue}>
+          {directionLabel !== null ? directionLabel : 'Calculating...'}
         </Text>
       </View>
     </ScrollView>
@@ -98,6 +132,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#1e1e1e',
     borderRadius: 10,
     padding: 16,
+    marginBottom: 16,
   },
   distanceLabel: {
     fontSize: 12,
@@ -108,6 +143,24 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   distanceValue: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  compassBox: {
+    backgroundColor: '#1e1e1e',
+    borderRadius: 10,
+    padding: 16,
+  },
+  compassLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#34C759',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginBottom: 8,
+  },
+  compassValue: {
     fontSize: 22,
     fontWeight: '700',
     color: '#fff',
