@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { useRoute } from '@react-navigation/native';
+import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { useRoute, useNavigation } from '@react-navigation/native';
+import * as api from '../api/api';
+import { API_KEY } from '../api/constants';
 import * as Location from 'expo-location';
 import { Magnetometer } from 'expo-sensors';
 import getDistance from '../utils/getDistance';
@@ -10,9 +12,11 @@ const UNLOCK_THRESHOLD_METRES = 30;
 
 export default function CacheDetailScreen() {
   const route = useRoute();
+  const navigation = useNavigation();
   const { cache } = route.params;
   const [userLocation, setUserLocation] = useState(null);
   const [deviceHeading, setDeviceHeading] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     let subscription;
@@ -69,6 +73,20 @@ export default function CacheDetailScreen() {
 
   const isUnlocked = distance !== null && distance <= UNLOCK_THRESHOLD_METRES;
 
+  async function handleMarkAsFound() {
+    setIsSubmitting(true);
+    const response = await api.post(`/finds?key=${API_KEY}`, {
+      FindPlayerID: 1,
+      FindCacheID: cache.CacheID,
+      FindDatetime: new Date().toISOString(),
+      FindImageURL: '',
+    });
+    setIsSubmitting(false);
+    if (response.isSuccess) {
+      navigation.goBack();
+    }
+  }
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.name}>{cache.CacheName}</Text>
@@ -99,6 +117,15 @@ export default function CacheDetailScreen() {
             : 'Waiting for location...'}
         </Text>
       </View>
+      <Pressable
+        style={[styles.foundButton, (!isUnlocked || isSubmitting) && styles.foundButtonDisabled]}
+        onPress={handleMarkAsFound}
+        disabled={!isUnlocked || isSubmitting}
+      >
+        <Text style={styles.foundButtonText}>
+          {isSubmitting ? 'Submitting...' : 'Mark as Found'}
+        </Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -204,5 +231,20 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#fff',
     flexShrink: 1,
+  },
+  foundButton: {
+    marginTop: 24,
+    backgroundColor: '#34C759',
+    borderRadius: 10,
+    padding: 16,
+    alignItems: 'center',
+  },
+  foundButtonDisabled: {
+    backgroundColor: '#2a2a2a',
+  },
+  foundButtonText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#fff',
   },
 });
