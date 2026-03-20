@@ -1,10 +1,18 @@
+import { useCallback } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 
 import useFinds from '../api/useFinds';
 import ScreenMessage from '../components/ScreenMessage';
 
 export default function LogScreen() {
-  const [finds, isLoading] = useFinds();
+  const [finds, isLoading, reload] = useFinds();
+
+  useFocusEffect(
+    useCallback(() => {
+      reload();
+    }, [reload])
+  );
 
   if (isLoading) {
     return <ScreenMessage loading title="Loading finds..." />;
