@@ -1,4 +1,4 @@
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { API_KEY } from '../api/constants';
 import useLoad from '../api/useLoad';
@@ -46,21 +46,20 @@ export default function LeaderboardScreen() {
   return (
     <View style={styles.root}>
       <Text style={styles.title}>Leaderboard</Text>
-      <FlatList
-        data={rows}
-        keyExtractor={(item) => String(item.PlayerID)}
-        contentContainerStyle={styles.listContent}
-        renderItem={({ item, index }) => {
+      <ScrollView contentContainerStyle={styles.listContent}>
+        {rows.map((item, index) => {
           const isCurrent = currentPlayer?.id === item?.PlayerUserID;
+          const playerName =
+            item?.PlayerUser?.UserUsername ?? `Player ${item.PlayerUserID}`;
           return (
-            <View style={[styles.row, isCurrent && styles.currentRow]}>
+            <View key={item.PlayerID} style={[styles.row, isCurrent && styles.currentRow]}>
               <Text style={styles.rank}>{index + 1}.</Text>
-              <Text style={styles.name}>Player {item.PlayerUserID}</Text>
+              <Text style={styles.name}>{playerName}</Text>
               <Text style={styles.points}>{item.totalPoints} pts</Text>
             </View>
           );
-        }}
-      />
+        })}
+      </ScrollView>
     </View>
   );
 }
