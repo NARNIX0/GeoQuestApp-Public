@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Image, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
+import * as ImagePicker from 'expo-image-picker';
 import * as api from '../api/api';
 import { API_KEY } from '../api/constants';
 import * as Location from 'expo-location';
@@ -17,6 +18,7 @@ export default function CacheDetailScreen() {
   const [userLocation, setUserLocation] = useState(null);
   const [deviceHeading, setDeviceHeading] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [photoUri, setPhotoUri] = useState(null);
 
   useEffect(() => {
     let subscription;
@@ -73,6 +75,19 @@ export default function CacheDetailScreen() {
 
   const isUnlocked = distance !== null && distance <= UNLOCK_THRESHOLD_METRES;
 
+  async function handleTakePhoto() {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== 'granted') return;
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.7,
+    });
+    if (!result.canceled) {
+      setPhotoUri(result.assets[0].uri);
+    }
+  }
+
   async function handleMarkAsFound() {
     setIsSubmitting(true);
     const response = await api.post(`/finds?key=${API_KEY}`, {
@@ -117,6 +132,18 @@ export default function CacheDetailScreen() {
             : 'Waiting for location...'}
         </Text>
       </View>
+      {isUnlocked && (
+        <>
+          <Pressable style={styles.photoButton} onPress={handleTakePhoto}>
+            <Text style={styles.photoButtonText}>
+              {photoUri ? 'Retake Photo' : 'Take Photo'}
+            </Text>
+          </Pressable>
+          {photoUri && (
+            <Image source={{ uri: photoUri }} style={styles.photoPreview} />
+          )}
+        </>
+      )}
       <Pressable
         style={[styles.foundButton, (!isUnlocked || isSubmitting) && styles.foundButtonDisabled]}
         onPress={handleMarkAsFound}
@@ -231,6 +258,26 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#fff',
     flexShrink: 1,
+  },
+  photoButton: {
+    marginTop: 16,
+    backgroundColor: '#1e1e1e',
+    borderRadius: 10,
+    padding: 16,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#444',
+  },
+  photoButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#fff',
+  },
+  photoPreview: {
+    marginTop: 12,
+    width: '100%',
+    height: 200,
+    borderRadius: 10,
   },
   foundButton: {
     marginTop: 24,
