@@ -51,10 +51,32 @@ export default function LeaderboardScreen() {
           const isCurrent = currentPlayer?.id === item?.PlayerUserID;
           const playerName =
             item?.PlayerUser?.UserUsername ?? `Player ${item.PlayerUserID}`;
+          const isGold = index === 0;
+          const isSilver = index === 1;
+          const isBronze = index === 2;
           return (
-            <View key={item.PlayerID} style={[styles.row, isCurrent && styles.currentRow]}>
-              <Text style={styles.rank}>{index + 1}.</Text>
+            <View
+              key={item.PlayerID}
+              style={[
+                styles.row,
+                isGold && styles.rowGold,
+                isSilver && styles.rowSilver,
+                isBronze && styles.rowBronze,
+                isCurrent && styles.currentRow,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.rank,
+                  isGold && styles.rankGold,
+                  isSilver && styles.rankSilver,
+                  isBronze && styles.rankBronze,
+                ]}
+              >
+                #{index + 1}
+              </Text>
               <Text style={styles.name}>{playerName}</Text>
+              {isCurrent ? <Text style={styles.youBadge}>You</Text> : null}
               <Text style={styles.points}>{item.totalPoints} pts</Text>
             </View>
           );
@@ -67,11 +89,12 @@ export default function LeaderboardScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#0f172a',
   },
   title: {
     fontSize: 22,
     fontWeight: '600',
+    color: '#f8fafc',
     marginHorizontal: 20,
     marginTop: 20,
     marginBottom: 12,
@@ -83,26 +106,58 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f3f3f3',
-    borderRadius: 8,
+    backgroundColor: '#1e293b',
+    borderRadius: 10,
     paddingVertical: 12,
     paddingHorizontal: 14,
     marginBottom: 10,
   },
+  rowGold: {
+    backgroundColor: '#3d3207',
+  },
+  rowSilver: {
+    backgroundColor: '#374151',
+  },
+  rowBronze: {
+    backgroundColor: '#3b2f2f',
+  },
   currentRow: {
-    backgroundColor: '#dbeafe',
+    borderWidth: 2,
+    borderColor: '#38bdf8',
   },
   rank: {
-    width: 28,
-    fontSize: 16,
+    width: 44,
+    fontSize: 15,
     fontWeight: '600',
+    color: '#e2e8f0',
+  },
+  rankGold: {
+    color: '#facc15',
+  },
+  rankSilver: {
+    color: '#d1d5db',
+  },
+  rankBronze: {
+    color: '#f59e0b',
   },
   name: {
     flex: 1,
     fontSize: 16,
+    color: '#f8fafc',
+  },
+  youBadge: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#bae6fd',
+    backgroundColor: '#0369a1',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    marginRight: 8,
   },
   points: {
     fontSize: 14,
     fontWeight: '600',
+    color: '#e2e8f0',
   },
 });
