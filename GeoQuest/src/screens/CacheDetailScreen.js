@@ -1,29 +1,91 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { useRoute } from '@react-navigation/native';
+import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { useRoute, useNavigation } from '@react-navigation/native';
+import * as api from '../api/api';
+import { API_KEY } from '../api/constants';
 import * as Location from 'expo-location';
+import { Magnetometer } from 'expo-sensors';
 import getDistance from '../utils/getDistance';
+import getBearing, { bearingToLabel } from '../utils/getBearing';
+
+const UNLOCK_THRESHOLD_METRES = 30;
 
 export default function CacheDetailScreen() {
   const route = useRoute();
+  const navigation = useNavigation();
   const { cache } = route.params;
-  const [distance, setDistance] = useState(null);
+  const [userLocation, setUserLocation] = useState(null);
+  const [deviceHeading, setDeviceHeading] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    async function fetchDistance() {
+    let subscription;
+    async function startWatching() {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') return;
-      const location = await Location.getCurrentPositionAsync();
-      const metres = getDistance(
-        location.coords.latitude,
-        location.coords.longitude,
-        cache.CacheLatitude,
-        cache.CacheLongitude
+      subscription = await Location.watchPositionAsync(
+        { accuracy: Location.Accuracy.High, distanceInterval: 0 },
+        (location) => setUserLocation(location.coords)
       );
-      setDistance(Math.round(metres));
     }
-    fetchDistance();
+    startWatching();
+    return () => {
+      if (subscription) subscription.remove();
+    };
   }, []);
+
+  useEffect(() => {
+    Magnetometer.setUpdateInterval(300);
+    const sub = Magnetometer.addListener(({ x, y }) => {
+      let heading = (Math.atan2(y, x) * 180) / Math.PI;
+      if (heading < 0) heading += 360;
+      setDeviceHeading(heading);
+    });
+    return () => sub.remove();
+  }, []);
+
+  const distance =
+    userLocation !== null
+      ? Math.round(
+          getDistance(
+            userLocation.latitude,
+            userLocation.longitude,
+            cache.CacheLatitude,
+            cache.CacheLongitude
+          )
+        )
+      : null;
+
+  const directionLabel =
+    userLocation !== null
+      ? bearingToLabel(
+          (getBearing(
+            userLocation.latitude,
+            userLocation.longitude,
+            cache.CacheLatitude,
+            cache.CacheLongitude
+          ) -
+            deviceHeading +
+            360) %
+            360
+        )
+      : null;
+
+  const isUnlocked = distance !== null && distance <= UNLOCK_THRESHOLD_METRES;
+
+  async function handleMarkAsFound() {
+    setIsSubmitting(true);
+    const response = await api.post(`/finds?key=${API_KEY}`, {
+      FindPlayerID: 1,
+      FindCacheID: cache.CacheID,
+      FindDatetime: new Date().toISOString(),
+      FindImageURL: '',
+    });
+    setIsSubmitting(false);
+    if (response.isSuccess) {
+      navigation.goBack();
+    }
+  }
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -39,6 +101,31 @@ export default function CacheDetailScreen() {
           {distance !== null ? `${distance} m` : 'Calculating...'}
         </Text>
       </View>
+      <View style={styles.compassBox}>
+        <Text style={styles.compassLabel}>Direction</Text>
+        <Text style={styles.compassValue}>
+          {directionLabel !== null ? directionLabel : 'Calculating...'}
+        </Text>
+      </View>
+      <View style={[styles.unlockBox, isUnlocked ? styles.unlockBoxOpen : styles.unlockBoxLocked]}>
+        <Text style={styles.unlockIcon}>{isUnlocked ? '🔓' : '🔒'}</Text>
+        <Text style={styles.unlockText}>
+          {isUnlocked
+            ? 'Cache unlocked — you are close enough!'
+            : distance !== null
+            ? `${distance - UNLOCK_THRESHOLD_METRES} m to go to unlock`
+            : 'Waiting for location...'}
+        </Text>
+      </View>
+      <Pressable
+        style={[styles.foundButton, (!isUnlocked || isSubmitting) && styles.foundButtonDisabled]}
+        onPress={handleMarkAsFound}
+        disabled={!isUnlocked || isSubmitting}
+      >
+        <Text style={styles.foundButtonText}>
+          {isSubmitting ? 'Submitting...' : 'Mark as Found'}
+        </Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -86,6 +173,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#1e1e1e',
     borderRadius: 10,
     padding: 16,
+    marginBottom: 16,
   },
   distanceLabel: {
     fontSize: 12,
@@ -97,6 +185,65 @@ const styles = StyleSheet.create({
   },
   distanceValue: {
     fontSize: 22,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  compassBox: {
+    backgroundColor: '#1e1e1e',
+    borderRadius: 10,
+    padding: 16,
+  },
+  compassLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#34C759',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginBottom: 8,
+  },
+  compassValue: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  unlockBox: {
+    borderRadius: 10,
+    padding: 16,
+    marginTop: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  unlockBoxLocked: {
+    backgroundColor: '#2a1a1a',
+    borderWidth: 1,
+    borderColor: '#FF3B30',
+  },
+  unlockBoxOpen: {
+    backgroundColor: '#1a2a1a',
+    borderWidth: 1,
+    borderColor: '#34C759',
+  },
+  unlockIcon: {
+    fontSize: 24,
+  },
+  unlockText: {
+    fontSize: 15,
+    color: '#fff',
+    flexShrink: 1,
+  },
+  foundButton: {
+    marginTop: 24,
+    backgroundColor: '#34C759',
+    borderRadius: 10,
+    padding: 16,
+    alignItems: 'center',
+  },
+  foundButtonDisabled: {
+    backgroundColor: '#2a2a2a',
+  },
+  foundButtonText: {
+    fontSize: 16,
     fontWeight: '700',
     color: '#fff',
   },
