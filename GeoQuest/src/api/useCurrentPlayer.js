@@ -1,6 +1,7 @@
-import { useStore } from './useStore';
+import useStore from './useStore';
+import { STORAGE_KEYS } from './constants';
 
 export default function useCurrentPlayer() {
-  const [selectedUser] = useStore('selectedUser');
-  return selectedUser ?? null;
+  const [currentPlayer] = useStore(STORAGE_KEYS.CURRENT_PLAYER);
+  return currentPlayer ?? null;
 }

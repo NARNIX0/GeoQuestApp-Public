@@ -4,6 +4,8 @@ import { useRoute, useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import * as api from '../api/api';
 import { API_KEY } from '../api/constants';
+import uploadPhoto from '../api/uploadPhoto';
+import useCurrentPlayer from '../api/useCurrentPlayer';
 import * as Location from 'expo-location';
 import { Magnetometer } from 'expo-sensors';
 import getDistance from '../utils/getDistance';
@@ -15,6 +17,7 @@ export default function CacheDetailScreen() {
   const route = useRoute();
   const navigation = useNavigation();
   const { cache } = route.params;
+  const currentPlayer = useCurrentPlayer();
   const [userLocation, setUserLocation] = useState(null);
   const [deviceHeading, setDeviceHeading] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -90,11 +93,15 @@ export default function CacheDetailScreen() {
 
   async function handleMarkAsFound() {
     setIsSubmitting(true);
+    let uploadedPhotoUrl = '';
+    if (photoUri) {
+      uploadedPhotoUrl = await uploadPhoto(cache.CacheID, photoUri);
+    }
     const response = await api.post(`/finds?key=${API_KEY}`, {
-      FindPlayerID: 1,
+      FindPlayerID: currentPlayer?.PlayerID ?? 1,
       FindCacheID: cache.CacheID,
       FindDatetime: new Date().toISOString(),
-      FindImageURL: '',
+      FindImageURL: uploadedPhotoUrl,
     });
     setIsSubmitting(false);
     if (response.isSuccess) {
