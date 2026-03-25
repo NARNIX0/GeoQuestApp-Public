@@ -1,19 +1,28 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import * as api from './api';
 
 export default function useLoad(endpoint) {
   const [records, setRecords] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  useEffect(() => {
+  const loadRecords = useCallback(() => {
+    if (!endpoint) return;
     setIsLoading(true);
+    setError(null);
     api.get(endpoint).then((response) => {
       if (response.isSuccess) {
         setRecords(response.result);
+      } else {
+        setError(response.message);
       }
       setIsLoading(false);
     });
   }, [endpoint]);
 
-  return [records, setRecords, isLoading];
+  useEffect(() => {
+    loadRecords();
+  }, [loadRecords]);
+
+  return [records, setRecords, isLoading, loadRecords, error];
 }
