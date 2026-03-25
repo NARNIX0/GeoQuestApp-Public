@@ -1,16 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 
 export function useStore(storageKey) {
   const [value, setValueState] = useState(undefined);
   const storageKeyRef = useRef(storageKey);
 
-  useEffect(() => {
-    if (storageKeyRef.current !== storageKey) {
-      storageKeyRef.current = storageKey;
-      setValueState(undefined);
-    }
-
+  const loadValue = useCallback(() => {
     let cancelled = false;
 
     (async () => {
@@ -37,6 +33,23 @@ export function useStore(storageKey) {
       cancelled = true;
     };
   }, [storageKey]);
+
+  useEffect(() => {
+    if (storageKeyRef.current !== storageKey) {
+      storageKeyRef.current = storageKey;
+      setValueState(undefined);
+    }
+
+    const cleanup = loadValue();
+    return cleanup;
+  }, [storageKey, loadValue]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const cleanup = loadValue();
+      return cleanup;
+    }, [loadValue])
+  );
 
   const setValue = useCallback(
     (update) => {
