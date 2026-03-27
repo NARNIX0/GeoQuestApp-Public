@@ -1,15 +1,65 @@
-import React from 'react';
-import { View, Text, ScrollView, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import {
+  View, Text, ScrollView, Pressable, TextInput,
+  ActivityIndicator, StyleSheet,
+} from 'react-native';
+import * as Location from 'expo-location';
 import { useStore } from '../api/useStore';
 import useLoad from '../api/useLoad';
+import * as api from '../api/api';
 import { API_KEY, STORAGE_KEYS } from '../api/constants';
 
 export default function ProfileScreen() {
   const [selectedUser, setSelectedUser] = useStore(STORAGE_KEYS.CURRENT_USER);
   const [selectedEvent, setSelectedEvent] = useStore(STORAGE_KEYS.CURRENT_EVENT);
 
-  const [users, , usersLoading] = useLoad(`/users?key=${API_KEY}`);
+  const [users, , usersLoading, reloadUsers] = useLoad(`/users?key=${API_KEY}`);
   const [events, , eventsLoading] = useLoad(`/events?key=${API_KEY}`);
+
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [username, setUsername] = useState('');
+  const [phone, setPhone] = useState('');
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [registerError, setRegisterError] = useState(null);
+
+  async function handleRegister() {
+    if (!firstName || !lastName || !username || !phone) return;
+    setIsRegistering(true);
+    setRegisterError(null);
+
+    let latitude = 0;
+    let longitude = 0;
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status === 'granted') {
+      const loc = await Location.getCurrentPositionAsync();
+      latitude = loc.coords.latitude;
+      longitude = loc.coords.longitude;
+    }
+
+    const response = await api.post(`/users?key=${API_KEY}`, {
+      UserFirstname: firstName,
+      UserLastname: lastName,
+      UserUsername: username,
+      UserPhone: phone,
+      UserPassword: 'geoquest',
+      UserImageURL: '',
+      UserLatitude: latitude,
+      UserLongitude: longitude,
+    });
+
+    setIsRegistering(false);
+    if (response.isSuccess) {
+      setSelectedUser(response.result);
+      setFirstName('');
+      setLastName('');
+      setUsername('');
+      setPhone('');
+      reloadUsers();
+    } else {
+      setRegisterError(response.message ?? 'Registration failed.');
+    }
+  }
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -20,7 +70,9 @@ export default function ProfileScreen() {
         <View style={styles.summaryRow}>
           <Text style={styles.summaryLabel}>Player</Text>
           <Text style={styles.summaryValue} numberOfLines={1}>
-            {selectedUser ? `${selectedUser.UserFirstname} ${selectedUser.UserLastname}` : 'Not selected'}
+            {selectedUser
+              ? `${selectedUser.UserFirstname} ${selectedUser.UserLastname}`
+              : 'Not selected'}
           </Text>
         </View>
         <View style={styles.divider} />
@@ -74,6 +126,52 @@ export default function ProfileScreen() {
             );
           })
         )}
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Register New Player</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="First name"
+          placeholderTextColor="#555"
+          value={firstName}
+          onChangeText={setFirstName}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Last name"
+          placeholderTextColor="#555"
+          value={lastName}
+          onChangeText={setLastName}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Username"
+          placeholderTextColor="#555"
+          autoCapitalize="none"
+          value={username}
+          onChangeText={setUsername}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Phone number"
+          placeholderTextColor="#555"
+          keyboardType="phone-pad"
+          value={phone}
+          onChangeText={setPhone}
+        />
+        {registerError && (
+          <Text style={styles.errorText}>{registerError}</Text>
+        )}
+        <Pressable
+          style={[styles.registerButton, isRegistering && styles.registerButtonDisabled]}
+          onPress={handleRegister}
+          disabled={isRegistering}
+        >
+          <Text style={styles.registerButtonText}>
+            {isRegistering ? 'Registering...' : 'Register'}
+          </Text>
+        </Pressable>
       </View>
     </ScrollView>
   );
@@ -158,5 +256,34 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#34C759',
     fontWeight: '700',
+  },
+  input: {
+    backgroundColor: '#1e1e1e',
+    borderRadius: 8,
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    fontSize: 15,
+    color: '#fff',
+    marginBottom: 10,
+  },
+  errorText: {
+    color: '#FF3B30',
+    fontSize: 14,
+    marginBottom: 10,
+  },
+  registerButton: {
+    backgroundColor: '#007AFF',
+    borderRadius: 8,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  registerButtonDisabled: {
+    backgroundColor: '#2a2a2a',
+  },
+  registerButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#fff',
   },
 });
