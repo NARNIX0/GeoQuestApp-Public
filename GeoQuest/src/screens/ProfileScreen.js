@@ -22,6 +22,40 @@ export default function ProfileScreen() {
   const [phone, setPhone] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
   const [registerError, setRegisterError] = useState(null);
+  const [isJoining, setIsJoining] = useState(false);
+  const [joinError, setJoinError] = useState(null);
+  const [, setCurrentPlayer] = useStore(STORAGE_KEYS.CURRENT_PLAYER);
+
+  async function handleJoinEvent() {
+    setIsJoining(true);
+    setJoinError(null);
+    const playersResponse = await api.get(
+      `/players/events/${selectedEvent.EventID}?key=${API_KEY}`
+    );
+    if (!playersResponse.isSuccess) {
+      setJoinError(playersResponse.message ?? 'Could not check players.');
+      setIsJoining(false);
+      return;
+    }
+    const existing = playersResponse.result.find(
+      (p) => p.PlayerUserID === selectedUser.UserID
+    );
+    if (existing) {
+      setCurrentPlayer(existing);
+      setIsJoining(false);
+      return;
+    }
+    const createResponse = await api.post(`/players?key=${API_KEY}`, {
+      PlayerUserID: selectedUser.UserID,
+      PlayerEventID: selectedEvent.EventID,
+    });
+    setIsJoining(false);
+    if (createResponse.isSuccess) {
+      setCurrentPlayer(createResponse.result);
+    } else {
+      setJoinError(createResponse.message ?? 'Could not join event.');
+    }
+  }
 
   async function handleRegister() {
     if (!firstName || !lastName || !username || !phone) return;
@@ -83,6 +117,20 @@ export default function ProfileScreen() {
           </Text>
         </View>
       </View>
+
+      {joinError && <Text style={styles.errorText}>{joinError}</Text>}
+      <Pressable
+        style={[
+          styles.joinButton,
+          (!selectedUser || !selectedEvent || isJoining) && styles.joinButtonDisabled,
+        ]}
+        onPress={handleJoinEvent}
+        disabled={!selectedUser || !selectedEvent || isJoining}
+      >
+        <Text style={styles.joinButtonText}>
+          {isJoining ? 'Joining...' : 'Join Event'}
+        </Text>
+      </Pressable>
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Choose Event</Text>
@@ -256,6 +304,21 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#34C759',
     fontWeight: '700',
+  },
+  joinButton: {
+    backgroundColor: '#F5A623',
+    borderRadius: 8,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginBottom: 28,
+  },
+  joinButtonDisabled: {
+    backgroundColor: '#2a2a2a',
+  },
+  joinButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#fff',
   },
   input: {
     backgroundColor: '#1e1e1e',
