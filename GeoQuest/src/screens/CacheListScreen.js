@@ -6,10 +6,16 @@ import CacheItem from '../components/CacheItem';
 import ScreenMessage from '../components/ScreenMessage';
 
 export default function CacheListScreen({ navigation }) {
-  const [caches, , isLoading] = useLoad(`/caches?key=${API_KEY}`);
+  const [caches, , isLoading, , error] = useLoad(`/caches?key=${API_KEY}`);
 
   if (isLoading) {
     return <ScreenMessage loading title="Loading caches..." />;
+  }
+
+  if (error) {
+    return (
+      <ScreenMessage title="Could not load caches." detail={String(error)} />
+    );
   }
 
   if (!caches?.length) {
