@@ -1,174 +1,162 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-
+import React from 'react';
+import { View, Text, ScrollView, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { useStore } from '../api/useStore';
-
-const DUMMY_USERS = [
-  { id: 1, username: 'alice' },
-  { id: 2, username: 'bob' },
-  { id: 3, username: 'carol' },
-  { id: 4, username: 'dave' },
-];
-
-const DUMMY_EVENTS = [
-  { id: 1, name: 'Spring Hunt 2025' },
-  { id: 2, name: 'Campus Dash' },
-  { id: 3, name: 'Weekend Explorer' },
-];
-
-function summaryLine(value, fallback) {
-  if (value == null) return fallback;
-  if (typeof value === 'object' && 'username' in value) return value.username;
-  if (typeof value === 'object' && 'name' in value) return value.name;
-  return String(value);
-}
-
+import useLoad from '../api/useLoad';
+import { API_KEY, STORAGE_KEYS } from '../api/constants';
 
 export default function ProfileScreen() {
-  const [selectedUser, setSelectedUser] = useStore('selectedUser');
-  const [selectedEvent, setSelectedEvent] = useStore('selectedEvent');
+  const [selectedUser, setSelectedUser] = useStore(STORAGE_KEYS.CURRENT_USER);
+  const [selectedEvent, setSelectedEvent] = useStore(STORAGE_KEYS.CURRENT_EVENT);
+
+  const [users, , usersLoading] = useLoad(`/users?key=${API_KEY}`);
+  const [events, , eventsLoading] = useLoad(`/events?key=${API_KEY}`);
 
   return (
-    <View style={styles.root}>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text style={styles.screenTitle}>Profile</Text>
-        <Text style={styles.screenSubtitle}>
-          Choose who you are and which event you are playing.
-        </Text>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text style={styles.title}>Profile</Text>
+      <Text style={styles.subtitle}>Choose your player and event to begin.</Text>
 
-        <View style={styles.summary}>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Player</Text>
-            <Text style={styles.summaryValue} numberOfLines={1}>
-              {summaryLine(selectedUser, 'Not selected')}
-            </Text>
-          </View>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Event</Text>
-            <Text style={styles.summaryValue} numberOfLines={2}>
-              {summaryLine(selectedEvent, 'Not selected')}
-            </Text>
-          </View>
+      <View style={styles.summaryBox}>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Player</Text>
+          <Text style={styles.summaryValue} numberOfLines={1}>
+            {selectedUser ? `${selectedUser.UserFirstname} ${selectedUser.UserLastname}` : 'Not selected'}
+          </Text>
         </View>
+        <View style={styles.divider} />
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Event</Text>
+          <Text style={styles.summaryValue} numberOfLines={1}>
+            {selectedEvent ? selectedEvent.EventName : 'Not selected'}
+          </Text>
+        </View>
+      </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Choose Player</Text>
-          {DUMMY_USERS.map((item) => {
-            const isSelected = selectedUser?.id === item.id;
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Choose Event</Text>
+        {eventsLoading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          events.map((event) => {
+            const isSelected = selectedEvent?.EventID === event.EventID;
             return (
               <Pressable
-                key={item.id}
-                onPress={() => setSelectedUser(item)}
-                style={({ pressed }) => [
-                  styles.optionRow,
-                  isSelected && styles.optionRowSelected,
-                  pressed && !isSelected && styles.optionRowPressed,
-                ]}
+                key={event.EventID}
+                style={[styles.row, isSelected && styles.rowSelected]}
+                onPress={() => setSelectedEvent(event)}
               >
-                <Text style={styles.optionRowText}>{item.username}</Text>
+                <Text style={styles.rowText}>{event.EventName}</Text>
+                {isSelected && <Text style={styles.checkmark}>✓</Text>}
               </Pressable>
             );
-          })}
-        </View>
+          })
+        )}
+      </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Choose Event</Text>
-          {DUMMY_EVENTS.map((item) => {
-            const isSelected = selectedEvent?.id === item.id;
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Choose Player</Text>
+        {usersLoading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          users.map((user) => {
+            const isSelected = selectedUser?.UserID === user.UserID;
             return (
               <Pressable
-                key={item.id}
-                onPress={() => setSelectedEvent(item)}
-                style={({ pressed }) => [
-                  styles.optionRow,
-                  isSelected && styles.optionRowSelected,
-                  pressed && !isSelected && styles.optionRowPressed,
-                ]}
+                key={user.UserID}
+                style={[styles.row, isSelected && styles.rowSelected]}
+                onPress={() => setSelectedUser(user)}
               >
-                <Text style={styles.optionRowText}>{item.name}</Text>
+                <Text style={styles.rowText}>
+                  {user.UserFirstname} {user.UserLastname}
+                </Text>
+                {isSelected && <Text style={styles.checkmark}>✓</Text>}
               </Pressable>
             );
-          })}
-        </View>
-      </ScrollView>
-    </View>
+          })
+        )}
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
+  container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#121212',
   },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 32,
+  content: {
+    padding: 20,
+    paddingBottom: 40,
   },
-  screenTitle: {
-    fontSize: 22,
-    fontWeight: '600',
-    lineHeight: 28,
-    marginBottom: 8,
+  title: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: '#fff',
+    marginBottom: 6,
   },
-  screenSubtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-    opacity: 0.65,
-    marginBottom: 20,
-  },
-  summary: {
-    backgroundColor: '#f5f5f5',
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
+  subtitle: {
+    fontSize: 14,
+    color: '#888',
     marginBottom: 24,
+  },
+  summaryBox: {
+    backgroundColor: '#1e1e1e',
+    borderRadius: 10,
+    padding: 16,
+    marginBottom: 28,
   },
   summaryRow: {
     gap: 4,
   },
   summaryLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
-    letterSpacing: 0.3,
-    opacity: 0.55,
+    color: '#888',
     textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   summaryValue: {
     fontSize: 16,
-    lineHeight: 22,
+    color: '#fff',
   },
-  summaryDivider: {
+  divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: '#ddd',
+    backgroundColor: '#333',
     marginVertical: 12,
   },
   section: {
-    marginBottom: 24,
+    marginBottom: 28,
   },
   sectionTitle: {
-    fontSize: 17,
+    fontSize: 13,
     fontWeight: '600',
+    color: '#888',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
     marginBottom: 12,
   },
-  optionRow: {
+  row: {
+    backgroundColor: '#1e1e1e',
+    borderRadius: 8,
     paddingVertical: 14,
     paddingHorizontal: 16,
-    borderRadius: 8,
-    backgroundColor: '#e8e8e8',
     marginBottom: 8,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  optionRowSelected: {
-    backgroundColor: '#c8e6c9',
+  rowSelected: {
+    backgroundColor: '#1a2a1a',
+    borderWidth: 1,
+    borderColor: '#34C759',
   },
-  optionRowPressed: {
-    opacity: 0.85,
-  },
-  optionRowText: {
+  rowText: {
     fontSize: 16,
+    color: '#fff',
+  },
+  checkmark: {
+    fontSize: 16,
+    color: '#34C759',
+    fontWeight: '700',
   },
 });
