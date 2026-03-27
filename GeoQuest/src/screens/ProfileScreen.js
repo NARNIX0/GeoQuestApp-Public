@@ -8,6 +8,7 @@ import { useStore } from '../api/useStore';
 import useLoad from '../api/useLoad';
 import * as api from '../api/api';
 import { API_KEY, STORAGE_KEYS } from '../api/constants';
+import updateUserLocation from '../api/updateUserLocation';
 
 export default function ProfileScreen() {
   const [selectedUser, setSelectedUser] = useStore(STORAGE_KEYS.CURRENT_USER);
@@ -25,6 +26,31 @@ export default function ProfileScreen() {
   const [isJoining, setIsJoining] = useState(false);
   const [joinError, setJoinError] = useState(null);
   const [, setCurrentPlayer] = useStore(STORAGE_KEYS.CURRENT_PLAYER);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState(null);
+
+  async function handleSyncLocation() {
+    setIsSyncing(true);
+    setSyncMessage(null);
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') {
+      setSyncMessage('Location permission denied.');
+      setIsSyncing(false);
+      return;
+    }
+    const loc = await Location.getCurrentPositionAsync();
+    const response = await updateUserLocation(
+      selectedUser.UserID,
+      loc.coords.latitude,
+      loc.coords.longitude
+    );
+    setIsSyncing(false);
+    if (response.isSuccess) {
+      setSyncMessage('Location synced successfully.');
+    } else {
+      setSyncMessage(response.message ?? 'Sync failed.');
+    }
+  }
 
   async function handleJoinEvent() {
     setIsJoining(true);
@@ -117,6 +143,23 @@ export default function ProfileScreen() {
           </Text>
         </View>
       </View>
+
+      {selectedUser && (
+        <View style={styles.syncRow}>
+          <Pressable
+            style={[styles.syncButton, (!selectedUser || isSyncing) && styles.syncButtonDisabled]}
+            onPress={handleSyncLocation}
+            disabled={!selectedUser || isSyncing}
+          >
+            <Text style={styles.syncButtonText}>
+              {isSyncing ? 'Syncing...' : 'Sync My Location'}
+            </Text>
+          </Pressable>
+          {syncMessage && (
+            <Text style={styles.syncMessage}>{syncMessage}</Text>
+          )}
+        </View>
+      )}
 
       {joinError && <Text style={styles.errorText}>{joinError}</Text>}
       <Pressable
@@ -304,6 +347,31 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#34C759',
     fontWeight: '700',
+  },
+  syncRow: {
+    marginBottom: 12,
+  },
+  syncButton: {
+    backgroundColor: '#1e1e1e',
+    borderRadius: 8,
+    paddingVertical: 14,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#444',
+  },
+  syncButtonDisabled: {
+    opacity: 0.4,
+  },
+  syncButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#fff',
+  },
+  syncMessage: {
+    fontSize: 13,
+    color: '#34C759',
+    marginTop: 8,
+    textAlign: 'center',
   },
   joinButton: {
     backgroundColor: '#F5A623',
