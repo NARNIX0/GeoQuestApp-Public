@@ -10,14 +10,14 @@ function formatFindDate(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Unknown date';
   return date.toLocaleDateString('en-GB', {
-    day: '2-digit',
+    day: 'numeric',
     month: 'short',
     year: 'numeric',
   });
 }
 
 export default function LogScreen() {
-  const [finds, isLoading, reload] = useFinds();
+  const [finds, isLoading, reload, error] = useFinds();
 
   useFocusEffect(
     useCallback(() => {
@@ -27,6 +27,15 @@ export default function LogScreen() {
 
   if (isLoading) {
     return <ScreenMessage loading title="Loading finds..." />;
+  }
+
+  if (error) {
+    return (
+      <ScreenMessage
+        title="Could not load finds."
+        detail={String(error)}
+      />
+    );
   }
 
   if (!finds?.length) {
@@ -58,6 +67,7 @@ export default function LogScreen() {
         keyExtractor={(item) => String(item.FindID)}
         contentContainerStyle={styles.listContent}
         renderItem={renderRow}
+        showsVerticalScrollIndicator={false}
       />
     </View>
   );
@@ -71,30 +81,35 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: '600',
-    color: '#f9fafb',
+    lineHeight: 28,
+    color: '#f8fafc',
     marginHorizontal: 20,
     marginTop: 20,
-    marginBottom: 12,
+    marginBottom: 14,
   },
   listContent: {
     paddingHorizontal: 20,
-    paddingBottom: 28,
+    paddingTop: 4,
+    paddingBottom: 32,
+    flexGrow: 1,
   },
   row: {
     backgroundColor: '#1f2937',
     borderRadius: 10,
     paddingVertical: 14,
     paddingHorizontal: 16,
-    marginBottom: 12,
+    marginBottom: 10,
   },
   cacheName: {
     fontSize: 16,
     fontWeight: '600',
+    lineHeight: 22,
     color: '#f9fafb',
-    marginBottom: 6,
+    marginBottom: 8,
   },
   dateText: {
     fontSize: 14,
+    lineHeight: 20,
     color: '#9ca3af',
   },
 });

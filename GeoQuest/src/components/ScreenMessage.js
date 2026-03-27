@@ -9,7 +9,11 @@ export default function ScreenMessage({ title, detail, loading }) {
   return (
     <View style={styles.container}>
       {loading ? (
-        <ActivityIndicator style={styles.spinner} size="large" />
+        <ActivityIndicator
+          style={styles.spinner}
+          size="large"
+          color="#e2e8f0"
+        />
       ) : null}
       <Text style={styles.title}>{title}</Text>
       {detail ? <Text style={styles.detail}>{detail}</Text> : null}
@@ -24,6 +28,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 28,
     paddingVertical: 32,
+    backgroundColor: '#111827',
   },
   spinner: {
     marginBottom: 20,
@@ -34,6 +39,7 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     textAlign: 'center',
     maxWidth: 320,
+    color: '#f9fafb',
   },
   detail: {
     marginTop: 12,
@@ -41,6 +47,6 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     textAlign: 'center',
     maxWidth: 320,
-    opacity: 0.65,
+    color: '#9ca3af',
   },
 });

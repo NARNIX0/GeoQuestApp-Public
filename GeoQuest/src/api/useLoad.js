@@ -14,6 +14,7 @@ export default function useLoad(endpoint) {
       if (response.isSuccess) {
         setRecords(response.result);
       } else {
+        setRecords([]);
         setError(response.message);
       }
       setIsLoading(false);
