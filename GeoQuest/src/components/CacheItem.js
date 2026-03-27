@@ -18,16 +18,17 @@ export default function CacheItem({ cache, isFound }) {
 
 const styles = StyleSheet.create({
   container: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: '#f3f3f3',
-    marginBottom: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    backgroundColor: '#1f2937',
+    marginBottom: 12,
   },
   name: {
     fontSize: 16,
     fontWeight: '600',
     marginBottom: 6,
+    color: '#f9fafb',
   },
   status: {
     alignSelf: 'flex-start',
@@ -38,11 +39,11 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   statusFound: {
-    backgroundColor: '#c8e6c9',
-    color: '#1b5e20',
+    backgroundColor: '#14532d',
+    color: '#86efac',
   },
   statusNotFound: {
-    backgroundColor: '#e0e0e0',
-    color: '#424242',
+    backgroundColor: '#374151',
+    color: '#9ca3af',
   },
 });
