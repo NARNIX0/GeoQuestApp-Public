@@ -1,174 +1,420 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-
+import React, { useState } from 'react';
+import {
+  View, Text, ScrollView, Pressable, TextInput,
+  ActivityIndicator, StyleSheet,
+} from 'react-native';
+import * as Location from 'expo-location';
 import { useStore } from '../api/useStore';
-
-const DUMMY_USERS = [
-  { id: 1, username: 'alice' },
-  { id: 2, username: 'bob' },
-  { id: 3, username: 'carol' },
-  { id: 4, username: 'dave' },
-];
-
-const DUMMY_EVENTS = [
-  { id: 1, name: 'Spring Hunt 2025' },
-  { id: 2, name: 'Campus Dash' },
-  { id: 3, name: 'Weekend Explorer' },
-];
-
-function summaryLine(value, fallback) {
-  if (value == null) return fallback;
-  if (typeof value === 'object' && 'username' in value) return value.username;
-  if (typeof value === 'object' && 'name' in value) return value.name;
-  return String(value);
-}
-
+import useLoad from '../api/useLoad';
+import * as api from '../api/api';
+import { API_KEY, STORAGE_KEYS } from '../api/constants';
+import updateUserLocation from '../api/updateUserLocation';
 
 export default function ProfileScreen() {
-  const [selectedUser, setSelectedUser] = useStore('selectedUser');
-  const [selectedEvent, setSelectedEvent] = useStore('selectedEvent');
+  const [selectedUser, setSelectedUser] = useStore(STORAGE_KEYS.CURRENT_USER);
+  const [selectedEvent, setSelectedEvent] = useStore(STORAGE_KEYS.CURRENT_EVENT);
+
+  const [users, , usersLoading, reloadUsers] = useLoad(`/users?key=${API_KEY}`);
+  const [events, , eventsLoading] = useLoad(`/events?key=${API_KEY}`);
+
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [username, setUsername] = useState('');
+  const [phone, setPhone] = useState('');
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [registerError, setRegisterError] = useState(null);
+  const [isJoining, setIsJoining] = useState(false);
+  const [joinError, setJoinError] = useState(null);
+  const [, setCurrentPlayer] = useStore(STORAGE_KEYS.CURRENT_PLAYER);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState(null);
+
+  async function handleSyncLocation() {
+    setIsSyncing(true);
+    setSyncMessage(null);
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') {
+      setSyncMessage('Location permission denied.');
+      setIsSyncing(false);
+      return;
+    }
+    const loc = await Location.getCurrentPositionAsync();
+    const response = await updateUserLocation(
+      selectedUser.UserID,
+      loc.coords.latitude,
+      loc.coords.longitude
+    );
+    setIsSyncing(false);
+    if (response.isSuccess) {
+      setSyncMessage('Location synced successfully.');
+    } else {
+      setSyncMessage(response.message ?? 'Sync failed.');
+    }
+  }
+
+  async function handleJoinEvent() {
+    setIsJoining(true);
+    setJoinError(null);
+    const playersResponse = await api.get(
+      `/players/events/${selectedEvent.EventID}?key=${API_KEY}`
+    );
+    if (!playersResponse.isSuccess) {
+      setJoinError(playersResponse.message ?? 'Could not check players.');
+      setIsJoining(false);
+      return;
+    }
+    const existing = playersResponse.result.find(
+      (p) => p.PlayerUserID === selectedUser.UserID
+    );
+    if (existing) {
+      setCurrentPlayer(existing);
+      setIsJoining(false);
+      return;
+    }
+    const createResponse = await api.post(`/players?key=${API_KEY}`, {
+      PlayerUserID: selectedUser.UserID,
+      PlayerEventID: selectedEvent.EventID,
+    });
+    setIsJoining(false);
+    if (createResponse.isSuccess) {
+      setCurrentPlayer(createResponse.result);
+    } else {
+      setJoinError(createResponse.message ?? 'Could not join event.');
+    }
+  }
+
+  async function handleRegister() {
+    if (!firstName || !lastName || !username || !phone) return;
+    setIsRegistering(true);
+    setRegisterError(null);
+
+    let latitude = 0;
+    let longitude = 0;
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status === 'granted') {
+      const loc = await Location.getCurrentPositionAsync();
+      latitude = loc.coords.latitude;
+      longitude = loc.coords.longitude;
+    }
+
+    const response = await api.post(`/users?key=${API_KEY}`, {
+      UserFirstname: firstName,
+      UserLastname: lastName,
+      UserUsername: username,
+      UserPhone: phone,
+      UserPassword: 'geoquest',
+      UserImageURL: '',
+      UserLatitude: latitude,
+      UserLongitude: longitude,
+    });
+
+    setIsRegistering(false);
+    if (response.isSuccess) {
+      setSelectedUser(response.result);
+      setFirstName('');
+      setLastName('');
+      setUsername('');
+      setPhone('');
+      reloadUsers();
+    } else {
+      setRegisterError(response.message ?? 'Registration failed.');
+    }
+  }
 
   return (
-    <View style={styles.root}>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text style={styles.title}>Profile</Text>
+      <Text style={styles.subtitle}>Choose your player and event to begin.</Text>
+
+      <View style={styles.summaryBox}>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Player</Text>
+          <Text style={styles.summaryValue} numberOfLines={1}>
+            {selectedUser
+              ? `${selectedUser.UserFirstname} ${selectedUser.UserLastname}`
+              : 'Not selected'}
+          </Text>
+        </View>
+        <View style={styles.divider} />
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Event</Text>
+          <Text style={styles.summaryValue} numberOfLines={1}>
+            {selectedEvent ? selectedEvent.EventName : 'Not selected'}
+          </Text>
+        </View>
+      </View>
+
+      {selectedUser && (
+        <View style={styles.syncRow}>
+          <Pressable
+            style={[styles.syncButton, (!selectedUser || isSyncing) && styles.syncButtonDisabled]}
+            onPress={handleSyncLocation}
+            disabled={!selectedUser || isSyncing}
+          >
+            <Text style={styles.syncButtonText}>
+              {isSyncing ? 'Syncing...' : 'Sync My Location'}
+            </Text>
+          </Pressable>
+          {syncMessage && (
+            <Text style={styles.syncMessage}>{syncMessage}</Text>
+          )}
+        </View>
+      )}
+
+      {joinError && <Text style={styles.errorText}>{joinError}</Text>}
+      <Pressable
+        style={[
+          styles.joinButton,
+          (!selectedUser || !selectedEvent || isJoining) && styles.joinButtonDisabled,
+        ]}
+        onPress={handleJoinEvent}
+        disabled={!selectedUser || !selectedEvent || isJoining}
       >
-        <Text style={styles.screenTitle}>Profile</Text>
-        <Text style={styles.screenSubtitle}>
-          Choose who you are and which event you are playing.
+        <Text style={styles.joinButtonText}>
+          {isJoining ? 'Joining...' : 'Join Event'}
         </Text>
+      </Pressable>
 
-        <View style={styles.summary}>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Player</Text>
-            <Text style={styles.summaryValue} numberOfLines={1}>
-              {summaryLine(selectedUser, 'Not selected')}
-            </Text>
-          </View>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Event</Text>
-            <Text style={styles.summaryValue} numberOfLines={2}>
-              {summaryLine(selectedEvent, 'Not selected')}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Choose Player</Text>
-          {DUMMY_USERS.map((item) => {
-            const isSelected = selectedUser?.id === item.id;
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Choose Event</Text>
+        {eventsLoading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          events.map((event) => {
+            const isSelected = selectedEvent?.EventID === event.EventID;
             return (
               <Pressable
-                key={item.id}
-                onPress={() => setSelectedUser(item)}
-                style={({ pressed }) => [
-                  styles.optionRow,
-                  isSelected && styles.optionRowSelected,
-                  pressed && !isSelected && styles.optionRowPressed,
-                ]}
+                key={event.EventID}
+                style={[styles.row, isSelected && styles.rowSelected]}
+                onPress={() => setSelectedEvent(event)}
               >
-                <Text style={styles.optionRowText}>{item.username}</Text>
+                <Text style={styles.rowText}>{event.EventName}</Text>
+                {isSelected && <Text style={styles.checkmark}>✓</Text>}
               </Pressable>
             );
-          })}
-        </View>
+          })
+        )}
+      </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Choose Event</Text>
-          {DUMMY_EVENTS.map((item) => {
-            const isSelected = selectedEvent?.id === item.id;
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Choose Player</Text>
+        {usersLoading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          users.map((user) => {
+            const isSelected = selectedUser?.UserID === user.UserID;
             return (
               <Pressable
-                key={item.id}
-                onPress={() => setSelectedEvent(item)}
-                style={({ pressed }) => [
-                  styles.optionRow,
-                  isSelected && styles.optionRowSelected,
-                  pressed && !isSelected && styles.optionRowPressed,
-                ]}
+                key={user.UserID}
+                style={[styles.row, isSelected && styles.rowSelected]}
+                onPress={() => setSelectedUser(user)}
               >
-                <Text style={styles.optionRowText}>{item.name}</Text>
+                <Text style={styles.rowText}>
+                  {user.UserFirstname} {user.UserLastname}
+                </Text>
+                {isSelected && <Text style={styles.checkmark}>✓</Text>}
               </Pressable>
             );
-          })}
-        </View>
-      </ScrollView>
-    </View>
+          })
+        )}
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Register New Player</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="First name"
+          placeholderTextColor="#555"
+          value={firstName}
+          onChangeText={setFirstName}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Last name"
+          placeholderTextColor="#555"
+          value={lastName}
+          onChangeText={setLastName}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Username"
+          placeholderTextColor="#555"
+          autoCapitalize="none"
+          value={username}
+          onChangeText={setUsername}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Phone number"
+          placeholderTextColor="#555"
+          keyboardType="phone-pad"
+          value={phone}
+          onChangeText={setPhone}
+        />
+        {registerError && (
+          <Text style={styles.errorText}>{registerError}</Text>
+        )}
+        <Pressable
+          style={[styles.registerButton, isRegistering && styles.registerButtonDisabled]}
+          onPress={handleRegister}
+          disabled={isRegistering}
+        >
+          <Text style={styles.registerButtonText}>
+            {isRegistering ? 'Registering...' : 'Register'}
+          </Text>
+        </Pressable>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
+  container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#121212',
   },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 32,
+  content: {
+    padding: 20,
+    paddingBottom: 40,
   },
-  screenTitle: {
-    fontSize: 22,
-    fontWeight: '600',
-    lineHeight: 28,
-    marginBottom: 8,
+  title: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: '#fff',
+    marginBottom: 6,
   },
-  screenSubtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-    opacity: 0.65,
-    marginBottom: 20,
-  },
-  summary: {
-    backgroundColor: '#f5f5f5',
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
+  subtitle: {
+    fontSize: 14,
+    color: '#888',
     marginBottom: 24,
+  },
+  summaryBox: {
+    backgroundColor: '#1e1e1e',
+    borderRadius: 10,
+    padding: 16,
+    marginBottom: 28,
   },
   summaryRow: {
     gap: 4,
   },
   summaryLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
-    letterSpacing: 0.3,
-    opacity: 0.55,
+    color: '#888',
     textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   summaryValue: {
     fontSize: 16,
-    lineHeight: 22,
+    color: '#fff',
   },
-  summaryDivider: {
+  divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: '#ddd',
+    backgroundColor: '#333',
     marginVertical: 12,
   },
   section: {
-    marginBottom: 24,
+    marginBottom: 28,
   },
   sectionTitle: {
-    fontSize: 17,
+    fontSize: 13,
     fontWeight: '600',
+    color: '#888',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
     marginBottom: 12,
   },
-  optionRow: {
+  row: {
+    backgroundColor: '#1e1e1e',
+    borderRadius: 8,
     paddingVertical: 14,
     paddingHorizontal: 16,
-    borderRadius: 8,
-    backgroundColor: '#e8e8e8',
     marginBottom: 8,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  optionRowSelected: {
-    backgroundColor: '#c8e6c9',
+  rowSelected: {
+    backgroundColor: '#1a2a1a',
+    borderWidth: 1,
+    borderColor: '#34C759',
   },
-  optionRowPressed: {
-    opacity: 0.85,
-  },
-  optionRowText: {
+  rowText: {
     fontSize: 16,
+    color: '#fff',
+  },
+  checkmark: {
+    fontSize: 16,
+    color: '#34C759',
+    fontWeight: '700',
+  },
+  syncRow: {
+    marginBottom: 12,
+  },
+  syncButton: {
+    backgroundColor: '#1e1e1e',
+    borderRadius: 8,
+    paddingVertical: 14,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#444',
+  },
+  syncButtonDisabled: {
+    opacity: 0.4,
+  },
+  syncButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#fff',
+  },
+  syncMessage: {
+    fontSize: 13,
+    color: '#34C759',
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  joinButton: {
+    backgroundColor: '#F5A623',
+    borderRadius: 8,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginBottom: 28,
+  },
+  joinButtonDisabled: {
+    backgroundColor: '#2a2a2a',
+  },
+  joinButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  input: {
+    backgroundColor: '#1e1e1e',
+    borderRadius: 8,
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    fontSize: 15,
+    color: '#fff',
+    marginBottom: 10,
+  },
+  errorText: {
+    color: '#FF3B30',
+    fontSize: 14,
+    marginBottom: 10,
+  },
+  registerButton: {
+    backgroundColor: '#007AFF',
+    borderRadius: 8,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  registerButtonDisabled: {
+    backgroundColor: '#2a2a2a',
+  },
+  registerButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#fff',
   },
 });
