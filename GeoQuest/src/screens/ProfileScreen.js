@@ -103,9 +103,10 @@ export default function ProfileScreen() {
       UserUsername: username,
       UserPhone: phone,
       UserPassword: 'geoquest',
-      UserImageURL: '',
+      UserImageURL: 'https://i.scdn.co/image/ab67616d00001e02e27ec71c111b88de91a51600',
       UserLatitude: latitude,
       UserLongitude: longitude,
+      UserTimestamp: Date.now(),
     });
 
     setIsRegistering(false);
@@ -251,6 +252,7 @@ export default function ProfileScreen() {
           value={phone}
           onChangeText={setPhone}
         />
+        <Text style={styles.inputHint}>Format: +44 7700 900000</Text>
         {registerError && (
           <Text style={styles.errorText}>{registerError}</Text>
         )}
@@ -417,4 +419,5 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#fff',
   },
+  inputHint: { fontSize: 11, color: '#666', marginTop: -6, marginBottom: 10, paddingLeft: 4 },
 });
