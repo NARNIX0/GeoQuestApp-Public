@@ -115,7 +115,7 @@ export default function CacheDetailScreen() {
       <Text style={styles.description}>{cache.CacheDescription}</Text>
       <View style={styles.hintBox}>
         <Text style={styles.hintLabel}>Clue</Text>
-        <Text style={styles.hintText}>{cache.CacheHint}</Text>
+        <Text style={styles.hintText}>{cache.CacheClue}</Text>
       </View>
       <View style={styles.distanceBox}>
         <Text style={styles.distanceLabel}>Distance</Text>
@@ -171,6 +171,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 20,
+    paddingTop: 60,
   },
   name: {
     fontSize: 26,
