@@ -25,6 +25,7 @@ export default function ProfileScreen() {
   const [registerError, setRegisterError] = useState(null);
   const [isJoining, setIsJoining] = useState(false);
   const [joinError, setJoinError] = useState(null);
+  const [joinSuccess, setJoinSuccess] = useState(false);
   const [, setCurrentPlayer] = useStore(STORAGE_KEYS.CURRENT_PLAYER);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState(null);
@@ -55,6 +56,7 @@ export default function ProfileScreen() {
   async function handleJoinEvent() {
     setIsJoining(true);
     setJoinError(null);
+    setJoinSuccess(false);
     const playersResponse = await api.get(
       `/players/events/${selectedEvent.EventID}?key=${API_KEY}`
     );
@@ -69,6 +71,7 @@ export default function ProfileScreen() {
     if (existing) {
       setCurrentPlayer(existing);
       setIsJoining(false);
+      setJoinSuccess(true);
       return;
     }
     const createResponse = await api.post(`/players?key=${API_KEY}`, {
@@ -77,7 +80,9 @@ export default function ProfileScreen() {
     });
     setIsJoining(false);
     if (createResponse.isSuccess) {
-      setCurrentPlayer(createResponse.result);
+      const player = Array.isArray(createResponse.result) ? createResponse.result[0] : createResponse.result;
+      setCurrentPlayer(player);
+      setJoinSuccess(true);
     } else {
       setJoinError(createResponse.message ?? 'Could not join event.');
     }
@@ -111,7 +116,8 @@ export default function ProfileScreen() {
 
     setIsRegistering(false);
     if (response.isSuccess) {
-      setSelectedUser(response.result);
+      const user = Array.isArray(response.result) ? response.result[0] : response.result;
+      setSelectedUser(user);
       setFirstName('');
       setLastName('');
       setUsername('');
@@ -163,6 +169,7 @@ export default function ProfileScreen() {
       )}
 
       {joinError && <Text style={styles.errorText}>{joinError}</Text>}
+      {joinSuccess && <Text style={styles.successText}>Joined! You are ready to play.</Text>}
       <Pressable
         style={[
           styles.joinButton,
@@ -401,6 +408,11 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: '#FF3B30',
+    fontSize: 14,
+    marginBottom: 10,
+  },
+  successText: {
+    color: '#34C759',
     fontSize: 14,
     marginBottom: 10,
   },
