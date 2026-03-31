@@ -12,7 +12,11 @@ export default function useLoad(endpoint) {
     setError(null);
     api.get(endpoint).then((response) => {
       if (response.isSuccess) {
-        setRecords(response.result);
+        setRecords(
+          Array.isArray(response.result)
+            ? response.result
+            : response.result?.value ?? []
+        );
       } else {
         setRecords([]);
         setError(response.message);
