@@ -1,4 +1,4 @@
-import useStore from './useStore';
+import { useStore } from './useStore';
 import { STORAGE_KEYS } from './constants';
 
 export default function useCurrentPlayer() {
