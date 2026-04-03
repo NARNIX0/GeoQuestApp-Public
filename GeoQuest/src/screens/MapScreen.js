@@ -3,14 +3,17 @@ import { View, Text, StyleSheet } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Marker } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { useNavigation } from '@react-navigation/native';
-import { DEFAULT_REGION, API_KEY } from '../api/constants';
+import { DEFAULT_REGION, API_KEY, STORAGE_KEYS } from '../api/constants';
 import updateUserLocation from '../api/updateUserLocation';
 import useLoad from '../api/useLoad';
+import { useStore } from '../api/useStore';
 
 export default function MapScreen() {
   const navigation = useNavigation();
   const [userLocation, setUserLocation] = useState(null);
-  const [caches, , isLoading] = useLoad(`/caches/events/1?key=${API_KEY}`);
+  const [selectedEvent] = useStore(STORAGE_KEYS.CURRENT_EVENT);
+  const eventId = selectedEvent?.EventID ?? null;
+  const [caches] = useLoad(eventId ? `/caches/events/${eventId}?key=${API_KEY}` : null);
 
   useEffect(() => {
     async function getLocation() {
@@ -22,6 +25,14 @@ export default function MapScreen() {
     }
     getLocation();
   }, []);
+
+  if (!selectedEvent) {
+    return (
+      <View style={styles.fallback}>
+        <Text style={styles.fallbackText}>No event selected. Go to Profile to join an event.</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -44,10 +55,9 @@ export default function MapScreen() {
           <Marker
             key={cache.CacheID}
             coordinate={{ latitude: cache.CacheLatitude, longitude: cache.CacheLongitude }}
+            pinColor="red"
             onPress={() => navigation.navigate('CacheDetailScreen', { cache })}
-          >
-            <View style={styles.cacheDot} />
-          </Marker>
+          />
         ))}
       </MapView>
       <View style={styles.titleBox}>
@@ -78,12 +88,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#222',
   },
-  cacheDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: '#F5A623',
-    borderWidth: 2,
-    borderColor: '#fff',
+  fallback: {
+    flex: 1,
+    backgroundColor: '#121212',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 32,
+  },
+  fallbackText: {
+    color: '#aaa',
+    fontSize: 16,
+    textAlign: 'center',
   },
 });
