@@ -1,13 +1,13 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { API_KEY } from '../api/constants';
+import { API_KEY, STORAGE_KEYS } from '../api/constants';
 import useLoad from '../api/useLoad';
 import useCurrentPlayer from '../api/useCurrentPlayer';
 import { useStore } from '../api/useStore';
 import ScreenMessage from '../components/ScreenMessage';
 
 export default function LeaderboardScreen() {
-  const [selectedEvent] = useStore('selectedEvent');
+  const [selectedEvent] = useStore(STORAGE_KEYS.CURRENT_EVENT);
   const currentPlayer = useCurrentPlayer();
 
   const eventId = selectedEvent?.id ?? selectedEvent?.EventID ?? 0;
