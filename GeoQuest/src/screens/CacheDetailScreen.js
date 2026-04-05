@@ -3,9 +3,10 @@ import { View, Text, Image, ScrollView, Pressable, StyleSheet } from 'react-nati
 import { useRoute, useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import * as api from '../api/api';
-import { API_KEY } from '../api/constants';
+import { API_KEY, STORAGE_KEYS } from '../api/constants';
 import uploadPhoto from '../api/uploadPhoto';
 import useCurrentPlayer from '../api/useCurrentPlayer';
+import { useStore } from '../api/useStore';
 import * as Location from 'expo-location';
 import { Magnetometer } from 'expo-sensors';
 import getDistance from '../utils/getDistance';
@@ -18,10 +19,14 @@ export default function CacheDetailScreen() {
   const navigation = useNavigation();
   const { cache } = route.params;
   const currentPlayer = useCurrentPlayer();
+  const [selectedEvent] = useStore(STORAGE_KEYS.CURRENT_EVENT);
   const [userLocation, setUserLocation] = useState(null);
   const [deviceHeading, setDeviceHeading] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [photoUri, setPhotoUri] = useState(null);
+  const [submitError, setSubmitError] = useState(null);
+  const [isFound, setIsFound] = useState(false);
+  const [foundPhotoUrl, setFoundPhotoUrl] = useState(null);
 
   useEffect(() => {
     let subscription;
@@ -48,6 +53,20 @@ export default function CacheDetailScreen() {
     });
     return () => sub.remove();
   }, []);
+
+  useEffect(() => {
+    if (!currentPlayer?.PlayerID || !selectedEvent?.EventID) return;
+    api.get(`/finds/events/${selectedEvent.EventID}?key=${API_KEY}`).then((response) => {
+      if (!response.isSuccess || !Array.isArray(response.result)) return;
+      const existing = response.result.find(
+        (f) => f.FindPlayerID === currentPlayer.PlayerID && f.FindCacheID === cache.CacheID
+      );
+      if (existing) {
+        setIsFound(true);
+        setFoundPhotoUrl(existing.FindImageURL ?? null);
+      }
+    });
+  }, [currentPlayer, selectedEvent]);
 
   const distance =
     userLocation !== null
@@ -92,20 +111,28 @@ export default function CacheDetailScreen() {
   }
 
   async function handleMarkAsFound() {
+    if (!currentPlayer?.PlayerID) {
+      setSubmitError('You need to join an event first before marking a cache as found.');
+      return;
+    }
     setIsSubmitting(true);
+    setSubmitError(null);
     let uploadedPhotoUrl = '';
     if (photoUri) {
       uploadedPhotoUrl = await uploadPhoto(cache.CacheID, photoUri);
     }
     const response = await api.post(`/finds?key=${API_KEY}`, {
-      FindPlayerID: currentPlayer?.PlayerID ?? 1,
+      FindPlayerID: currentPlayer.PlayerID,
       FindCacheID: cache.CacheID,
       FindDatetime: new Date().toISOString(),
       FindImageURL: uploadedPhotoUrl,
     });
     setIsSubmitting(false);
     if (response.isSuccess) {
-      navigation.goBack();
+      setIsFound(true);
+      setFoundPhotoUrl(uploadedPhotoUrl || null);
+    } else {
+      setSubmitError(response.message ?? 'Could not submit find.');
     }
   }
 
@@ -129,14 +156,14 @@ export default function CacheDetailScreen() {
           {directionLabel !== null ? directionLabel : 'Calculating...'}
         </Text>
       </View>
-      <View style={[styles.unlockBox, isUnlocked ? styles.unlockBoxOpen : styles.unlockBoxLocked]}>
-        <Text style={styles.unlockIcon}>{isUnlocked ? '🔓' : '🔒'}</Text>
+      <View style={[styles.unlockBox, userLocation === null ? styles.unlockBoxWaiting : isUnlocked ? styles.unlockBoxOpen : styles.unlockBoxLocked]}>
+        <Text style={styles.unlockIcon}>{userLocation === null ? '📡' : isUnlocked ? '🔓' : '🔒'}</Text>
         <Text style={styles.unlockText}>
-          {isUnlocked
+          {userLocation === null
+            ? 'Waiting for GPS...'
+            : isUnlocked
             ? 'Cache unlocked — you are close enough!'
-            : distance !== null
-            ? `${distance - UNLOCK_THRESHOLD_METRES} m to go to unlock`
-            : 'Waiting for location...'}
+            : `${distance - UNLOCK_THRESHOLD_METRES} m to go to unlock`}
         </Text>
       </View>
       {isUnlocked && (
@@ -151,15 +178,27 @@ export default function CacheDetailScreen() {
           )}
         </>
       )}
-      <Pressable
-        style={[styles.foundButton, (!isUnlocked || isSubmitting) && styles.foundButtonDisabled]}
-        onPress={handleMarkAsFound}
-        disabled={!isUnlocked || isSubmitting}
-      >
-        <Text style={styles.foundButtonText}>
-          {isSubmitting ? 'Submitting...' : 'Mark as Found'}
-        </Text>
-      </Pressable>
+      {isFound ? (
+        <View style={styles.foundConfirmBox}>
+          <Text style={styles.foundConfirmText}>Found! ✓</Text>
+          {foundPhotoUrl ? (
+            <Image source={{ uri: foundPhotoUrl }} style={styles.photoPreview} />
+          ) : null}
+        </View>
+      ) : (
+        <>
+          {submitError && <Text style={styles.errorText}>{submitError}</Text>}
+          <Pressable
+            style={[styles.foundButton, (!isUnlocked || isSubmitting) && styles.foundButtonDisabled]}
+            onPress={handleMarkAsFound}
+            disabled={!isUnlocked || isSubmitting}
+          >
+            <Text style={styles.foundButtonText}>
+              {isSubmitting ? 'Submitting...' : 'Mark as Found'}
+            </Text>
+          </Pressable>
+        </>
+      )}
     </ScrollView>
   );
 }
@@ -254,6 +293,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#FF3B30',
   },
+  unlockBoxWaiting: {
+    backgroundColor: '#1e1e1e',
+    borderWidth: 1,
+    borderColor: '#444',
+  },
   unlockBoxOpen: {
     backgroundColor: '#1a2a1a',
     borderWidth: 1,
@@ -301,5 +345,26 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: '#fff',
+  },
+  errorText: {
+    color: '#FF3B30',
+    fontSize: 14,
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  foundConfirmBox: {
+    marginTop: 24,
+    backgroundColor: '#1a2a1a',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#34C759',
+    padding: 20,
+    alignItems: 'center',
+  },
+  foundConfirmText: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#34C759',
+    marginBottom: 12,
   },
 });
