@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, ScrollView, Pressable, TextInput,
-  ActivityIndicator, StyleSheet,
+  ActivityIndicator, StyleSheet, KeyboardAvoidingView, Platform, Image,
 } from 'react-native';
 import * as Location from 'expo-location';
 import { useStore } from '../api/useStore';
@@ -129,18 +129,33 @@ export default function ProfileScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+    <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>Profile</Text>
       <Text style={styles.subtitle}>Choose your player and event to begin.</Text>
 
       <View style={styles.summaryBox}>
         <View style={styles.summaryRow}>
           <Text style={styles.summaryLabel}>Player</Text>
-          <Text style={styles.summaryValue} numberOfLines={1}>
-            {selectedUser
-              ? `${selectedUser.UserFirstname} ${selectedUser.UserLastname}`
-              : 'Not selected'}
-          </Text>
+          <View style={styles.summaryPlayerValue}>
+            {selectedUser?.UserImageURL ? (
+              <Image source={{ uri: selectedUser.UserImageURL }} style={styles.summaryAvatar} />
+            ) : selectedUser ? (
+              <View style={[styles.summaryAvatar, styles.summaryAvatarFallback]}>
+                <Text style={styles.summaryAvatarFallbackText}>
+                  {selectedUser.UserFirstname.charAt(0).toUpperCase()}
+                </Text>
+              </View>
+            ) : null}
+            <Text style={styles.summaryValue} numberOfLines={1}>
+              {selectedUser
+                ? `${selectedUser.UserFirstname} ${selectedUser.UserLastname}`
+                : 'Not selected'}
+            </Text>
+          </View>
         </View>
         <View style={styles.divider} />
         <View style={styles.summaryRow}>
@@ -217,6 +232,15 @@ export default function ProfileScreen() {
                 style={[styles.row, isSelected && styles.rowSelected]}
                 onPress={() => setSelectedUser(user)}
               >
+                {user.UserImageURL ? (
+                  <Image source={{ uri: user.UserImageURL }} style={styles.rowAvatar} />
+                ) : (
+                  <View style={[styles.rowAvatar, styles.rowAvatarFallback]}>
+                    <Text style={styles.rowAvatarFallbackText}>
+                      {user.UserFirstname.charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                )}
                 <Text style={styles.rowText}>
                   {user.UserFirstname} {user.UserLastname}
                 </Text>
@@ -274,6 +298,7 @@ export default function ProfileScreen() {
         </Pressable>
       </View>
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -313,9 +338,30 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
+  summaryPlayerValue: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  summaryAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+  },
+  summaryAvatarFallback: {
+    backgroundColor: '#2a2a2a',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  summaryAvatarFallbackText: {
+    color: '#888',
+    fontSize: 12,
+    fontWeight: '700',
+  },
   summaryValue: {
     fontSize: 16,
     color: '#fff',
+    flexShrink: 1,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
@@ -348,7 +394,24 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#34C759',
   },
+  rowAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    marginRight: 10,
+  },
+  rowAvatarFallback: {
+    backgroundColor: '#2a2a2a',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowAvatarFallbackText: {
+    color: '#888',
+    fontSize: 13,
+    fontWeight: '700',
+  },
   rowText: {
+    flex: 1,
     fontSize: 16,
     color: '#fff',
   },
