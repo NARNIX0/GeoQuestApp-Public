@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { API_KEY, STORAGE_KEYS } from '../api/constants';
 import useLoad from '../api/useLoad';
@@ -51,6 +51,7 @@ export default function LeaderboardScreen() {
           const isCurrent = currentPlayer?.id === item?.PlayerUserID;
           const playerName =
             item?.PlayerUser?.UserUsername ?? `Player ${item.PlayerUserID}`;
+          const avatarUrl = item?.PlayerUser?.UserImageURL ?? null;
           const isGold = index === 0;
           const isSilver = index === 1;
           const isBronze = index === 2;
@@ -75,6 +76,15 @@ export default function LeaderboardScreen() {
               >
                 #{index + 1}
               </Text>
+              {avatarUrl ? (
+                <Image source={{ uri: avatarUrl }} style={styles.avatar} />
+              ) : (
+                <View style={[styles.avatar, styles.avatarFallback]}>
+                  <Text style={styles.avatarFallbackText}>
+                    {playerName.charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              )}
               <Text style={styles.name}>{playerName}</Text>
               {isCurrent ? <Text style={styles.youBadge}>You</Text> : null}
               <Text style={styles.points}>{item.totalPoints} pts</Text>
@@ -130,6 +140,22 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     color: '#e2e8f0',
+  },
+  avatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    marginRight: 10,
+  },
+  avatarFallback: {
+    backgroundColor: '#334155',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarFallbackText: {
+    color: '#94a3b8',
+    fontSize: 14,
+    fontWeight: '700',
   },
   rankGold: {
     color: '#facc15',
