@@ -1,5 +1,6 @@
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { API_KEY, STORAGE_KEYS } from '../api/constants';
 import useLoad from '../api/useLoad';
@@ -9,6 +10,7 @@ import ScreenMessage from '../components/ScreenMessage';
 import { THEME } from '../utils/theme';
 
 export default function LeaderboardScreen() {
+  const insets = useSafeAreaInsets();
   const [selectedEvent] = useStore(STORAGE_KEYS.CURRENT_EVENT);
   const currentPlayer = useCurrentPlayer();
 
@@ -46,7 +48,7 @@ export default function LeaderboardScreen() {
     .sort((a, b) => b.totalPoints - a.totalPoints);
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { paddingTop: insets.top }]}>
       <Text style={styles.title}>Leaderboard</Text>
       <ScrollView contentContainerStyle={styles.listContent}>
         <View style={styles.card}>

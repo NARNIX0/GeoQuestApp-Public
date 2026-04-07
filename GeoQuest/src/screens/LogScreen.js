@@ -1,9 +1,11 @@
 import { useCallback } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import useFinds from '../api/useFinds';
 import ScreenMessage from '../components/ScreenMessage';
+import { THEME } from '../utils/theme';
 
 function formatFindDate(value) {
   if (!value) return 'Unknown date';
@@ -17,6 +19,7 @@ function formatFindDate(value) {
 }
 
 export default function LogScreen() {
+  const insets = useSafeAreaInsets();
   const [finds, isLoading, reload, error] = useFinds();
 
   useFocusEffect(
@@ -60,7 +63,7 @@ export default function LogScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <Text style={styles.title}>Find Log</Text>
       <FlatList
         data={finds}
@@ -76,40 +79,39 @@ export default function LogScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#111827',
+    backgroundColor: THEME.colors.backgroundPrimary,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '600',
-    lineHeight: 28,
-    color: '#f8fafc',
-    marginHorizontal: 20,
+    fontSize: THEME.typography.fontSizeTitle,
+    fontWeight: THEME.typography.fontWeightBold,
+    color: THEME.colors.textWhite,
+    marginHorizontal: THEME.spacing.screenPadding,
     marginTop: 20,
     marginBottom: 14,
   },
   listContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: THEME.spacing.screenPadding,
     paddingTop: 4,
     paddingBottom: 32,
     flexGrow: 1,
   },
   row: {
-    backgroundColor: '#1f2937',
-    borderRadius: 10,
+    backgroundColor: THEME.colors.cardSurface,
+    borderRadius: THEME.borderRadius.radiusCard,
     paddingVertical: 14,
-    paddingHorizontal: 16,
-    marginBottom: 10,
+    paddingHorizontal: THEME.spacing.cardPadding,
+    marginBottom: THEME.spacing.rowGap,
+    ...THEME.shadows.cardShadow,
   },
   cacheName: {
-    fontSize: 16,
-    fontWeight: '600',
-    lineHeight: 22,
-    color: '#f9fafb',
-    marginBottom: 8,
+    fontSize: THEME.typography.fontSizeBody,
+    fontWeight: THEME.typography.fontWeightBold,
+    color: THEME.colors.textPrimary,
+    marginBottom: 6,
   },
   dateText: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: '#9ca3af',
+    fontSize: THEME.typography.fontSizeSmall,
+    color: THEME.colors.textPrimary,
+    opacity: 0.6,
   },
 });

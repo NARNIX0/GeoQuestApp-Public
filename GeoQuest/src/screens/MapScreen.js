@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Marker } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEFAULT_REGION, API_KEY, STORAGE_KEYS } from '../api/constants';
 import updateUserLocation from '../api/updateUserLocation';
 import useLoad from '../api/useLoad';
@@ -10,6 +11,7 @@ import { useStore } from '../api/useStore';
 
 export default function MapScreen() {
   const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
   const [userLocation, setUserLocation] = useState(null);
   const [selectedEvent] = useStore(STORAGE_KEYS.CURRENT_EVENT);
   const eventId = selectedEvent?.EventID ?? null;
@@ -28,7 +30,7 @@ export default function MapScreen() {
 
   if (!selectedEvent) {
     return (
-      <View style={styles.fallback}>
+      <View style={[styles.fallback, { paddingTop: insets.top }]}>
         <Text style={styles.fallbackText}>No event selected. Go to Profile to join an event.</Text>
       </View>
     );
@@ -60,7 +62,7 @@ export default function MapScreen() {
           />
         ))}
       </MapView>
-      <View style={styles.titleBox}>
+      <View style={[styles.titleBox, { top: insets.top + 12 }]}>
         <Text style={styles.title}>GeoQuest</Text>
       </View>
     </View>
@@ -76,7 +78,6 @@ const styles = StyleSheet.create({
   },
   titleBox: {
     position: 'absolute',
-    top: 48,
     alignSelf: 'center',
     backgroundColor: 'rgba(255,255,255,0.85)',
     paddingHorizontal: 20,

@@ -4,6 +4,7 @@ import {
   ActivityIndicator, StyleSheet, KeyboardAvoidingView, Platform, Image,
 } from 'react-native';
 import * as Location from 'expo-location';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../api/useStore';
 import useLoad from '../api/useLoad';
 import * as api from '../api/api';
@@ -12,6 +13,7 @@ import updateUserLocation from '../api/updateUserLocation';
 import { THEME } from '../utils/theme';
 
 export default function ProfileScreen() {
+  const insets = useSafeAreaInsets();
   const [selectedUser, setSelectedUser] = useStore(STORAGE_KEYS.CURRENT_USER);
   const [selectedEvent, setSelectedEvent] = useStore(STORAGE_KEYS.CURRENT_EVENT);
 
@@ -131,7 +133,7 @@ export default function ProfileScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
+      style={{ flex: 1, paddingTop: insets.top }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
     <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">

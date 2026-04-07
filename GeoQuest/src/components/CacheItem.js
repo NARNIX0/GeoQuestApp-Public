@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { THEME } from '../utils/theme';
 
 export default function CacheItem({ cache, isFound }) {
   return (
@@ -20,30 +21,27 @@ const styles = StyleSheet.create({
   container: {
     paddingVertical: 14,
     paddingHorizontal: 16,
-    borderRadius: 10,
-    backgroundColor: '#1f2937',
-    marginBottom: 12,
   },
   name: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: THEME.typography.fontSizeBody,
+    fontWeight: THEME.typography.fontWeightBold,
     marginBottom: 6,
-    color: '#f9fafb',
+    color: THEME.colors.textPrimary,
   },
   status: {
     alignSelf: 'flex-start',
-    fontSize: 12,
+    fontSize: THEME.typography.fontSizeSmall,
     fontWeight: '600',
     paddingVertical: 4,
     paddingHorizontal: 8,
-    borderRadius: 999,
+    borderRadius: THEME.borderRadius.radiusPill,
   },
   statusFound: {
-    backgroundColor: '#14532d',
-    color: '#86efac',
+    backgroundColor: THEME.colors.brandGreen,
+    color: THEME.colors.textWhite,
   },
   statusNotFound: {
-    backgroundColor: '#374151',
-    color: '#9ca3af',
+    backgroundColor: THEME.colors.divider,
+    color: THEME.colors.textPrimary,
   },
 });
