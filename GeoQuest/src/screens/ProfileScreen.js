@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import {
   View, Text, ScrollView, Pressable, TextInput,
-  ActivityIndicator, StyleSheet,
+  ActivityIndicator, StyleSheet, KeyboardAvoidingView, Platform, Image,
 } from 'react-native';
 import * as Location from 'expo-location';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../api/useStore';
 import useLoad from '../api/useLoad';
 import * as api from '../api/api';
 import { API_KEY, STORAGE_KEYS } from '../api/constants';
 import updateUserLocation from '../api/updateUserLocation';
+import { THEME } from '../utils/theme';
 
 export default function ProfileScreen() {
+  const insets = useSafeAreaInsets();
   const [selectedUser, setSelectedUser] = useStore(STORAGE_KEYS.CURRENT_USER);
   const [selectedEvent, setSelectedEvent] = useStore(STORAGE_KEYS.CURRENT_EVENT);
 
@@ -129,18 +132,33 @@ export default function ProfileScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <KeyboardAvoidingView
+      style={{ flex: 1, paddingTop: insets.top }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+    <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>Profile</Text>
       <Text style={styles.subtitle}>Choose your player and event to begin.</Text>
 
       <View style={styles.summaryBox}>
         <View style={styles.summaryRow}>
           <Text style={styles.summaryLabel}>Player</Text>
-          <Text style={styles.summaryValue} numberOfLines={1}>
-            {selectedUser
-              ? `${selectedUser.UserFirstname} ${selectedUser.UserLastname}`
-              : 'Not selected'}
-          </Text>
+          <View style={styles.summaryPlayerValue}>
+            {selectedUser?.UserImageURL ? (
+              <Image source={{ uri: selectedUser.UserImageURL }} style={styles.summaryAvatar} />
+            ) : selectedUser ? (
+              <View style={[styles.summaryAvatar, styles.summaryAvatarFallback]}>
+                <Text style={styles.summaryAvatarFallbackText}>
+                  {selectedUser.UserFirstname.charAt(0).toUpperCase()}
+                </Text>
+              </View>
+            ) : null}
+            <Text style={styles.summaryValue} numberOfLines={1}>
+              {selectedUser
+                ? `${selectedUser.UserFirstname} ${selectedUser.UserLastname}`
+                : 'Not selected'}
+            </Text>
+          </View>
         </View>
         <View style={styles.divider} />
         <View style={styles.summaryRow}>
@@ -217,6 +235,15 @@ export default function ProfileScreen() {
                 style={[styles.row, isSelected && styles.rowSelected]}
                 onPress={() => setSelectedUser(user)}
               >
+                {user.UserImageURL ? (
+                  <Image source={{ uri: user.UserImageURL }} style={styles.rowAvatar} />
+                ) : (
+                  <View style={[styles.rowAvatar, styles.rowAvatarFallback]}>
+                    <Text style={styles.rowAvatarFallbackText}>
+                      {user.UserFirstname.charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                )}
                 <Text style={styles.rowText}>
                   {user.UserFirstname} {user.UserLastname}
                 </Text>
@@ -274,137 +301,177 @@ export default function ProfileScreen() {
         </Pressable>
       </View>
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#121212',
+    backgroundColor: THEME.colors.backgroundPrimary,
   },
   content: {
-    padding: 20,
+    padding: THEME.spacing.screenPadding,
     paddingBottom: 40,
   },
   title: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: '#fff',
+    fontSize: THEME.typography.fontSizeTitle,
+    fontWeight: THEME.typography.fontWeightBold,
+    color: THEME.colors.textWhite,
     marginBottom: 6,
   },
   subtitle: {
-    fontSize: 14,
-    color: '#888',
+    fontSize: THEME.typography.fontSizeSmall,
+    color: 'rgba(255,255,255,0.7)',
     marginBottom: 24,
   },
   summaryBox: {
-    backgroundColor: '#1e1e1e',
-    borderRadius: 10,
-    padding: 16,
+    backgroundColor: THEME.colors.cardSurface,
+    borderRadius: THEME.borderRadius.radiusCard,
+    padding: THEME.spacing.cardPadding,
     marginBottom: 28,
+    ...THEME.shadows.cardShadow,
   },
   summaryRow: {
     gap: 4,
   },
   summaryLabel: {
-    fontSize: 11,
+    fontSize: THEME.typography.fontSizeSmall,
     fontWeight: '600',
     color: '#888',
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
+  summaryPlayerValue: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  summaryAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+  },
+  summaryAvatarFallback: {
+    backgroundColor: THEME.colors.divider,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  summaryAvatarFallbackText: {
+    color: THEME.colors.textPrimary,
+    fontSize: THEME.typography.fontSizeSmall,
+    fontWeight: THEME.typography.fontWeightBold,
+  },
   summaryValue: {
-    fontSize: 16,
-    color: '#fff',
+    fontSize: THEME.typography.fontSizeBody,
+    color: THEME.colors.textPrimary,
+    flexShrink: 1,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: '#333',
+    backgroundColor: THEME.colors.divider,
     marginVertical: 12,
   },
   section: {
     marginBottom: 28,
   },
   sectionTitle: {
-    fontSize: 13,
+    fontSize: THEME.typography.fontSizeSmall,
     fontWeight: '600',
-    color: '#888',
+    color: THEME.colors.textWhite,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: 12,
   },
   row: {
-    backgroundColor: '#1e1e1e',
-    borderRadius: 8,
+    backgroundColor: THEME.colors.cardSurface,
+    borderRadius: THEME.borderRadius.radiusCard,
     paddingVertical: 14,
     paddingHorizontal: 16,
-    marginBottom: 8,
+    marginBottom: THEME.spacing.rowGap,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    ...THEME.shadows.cardShadow,
   },
   rowSelected: {
-    backgroundColor: '#1a2a1a',
-    borderWidth: 1,
-    borderColor: '#34C759',
+    borderWidth: 2,
+    borderColor: THEME.colors.brandGreen,
+  },
+  rowAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    marginRight: 10,
+  },
+  rowAvatarFallback: {
+    backgroundColor: THEME.colors.divider,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowAvatarFallbackText: {
+    color: THEME.colors.textPrimary,
+    fontSize: 13,
+    fontWeight: THEME.typography.fontWeightBold,
   },
   rowText: {
-    fontSize: 16,
-    color: '#fff',
+    flex: 1,
+    fontSize: THEME.typography.fontSizeBody,
+    color: THEME.colors.textPrimary,
   },
   checkmark: {
     fontSize: 16,
-    color: '#34C759',
-    fontWeight: '700',
+    color: THEME.colors.brandGreen,
+    fontWeight: THEME.typography.fontWeightBold,
   },
   syncRow: {
     marginBottom: 12,
   },
   syncButton: {
-    backgroundColor: '#1e1e1e',
-    borderRadius: 8,
+    backgroundColor: THEME.colors.backgroundSecondary,
+    borderRadius: THEME.borderRadius.radiusPill,
     paddingVertical: 14,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#444',
   },
   syncButtonDisabled: {
     opacity: 0.4,
   },
   syncButtonText: {
-    fontSize: 15,
+    fontSize: THEME.typography.fontSizeBody,
     fontWeight: '600',
-    color: '#fff',
+    color: THEME.colors.textWhite,
   },
   syncMessage: {
     fontSize: 13,
-    color: '#34C759',
+    color: THEME.colors.brandGreen,
     marginTop: 8,
     textAlign: 'center',
   },
   joinButton: {
-    backgroundColor: '#F5A623',
-    borderRadius: 8,
+    backgroundColor: THEME.colors.brandGreen,
+    borderRadius: THEME.borderRadius.radiusPill,
     paddingVertical: 14,
     alignItems: 'center',
     marginBottom: 28,
   },
   joinButtonDisabled: {
-    backgroundColor: '#2a2a2a',
+    opacity: 0.4,
   },
   joinButtonText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#fff',
+    fontSize: THEME.typography.fontSizeBody,
+    fontWeight: THEME.typography.fontWeightBold,
+    color: THEME.colors.textWhite,
   },
   input: {
-    backgroundColor: '#1e1e1e',
+    backgroundColor: THEME.colors.cardSurface,
     borderRadius: 8,
     paddingVertical: 13,
     paddingHorizontal: 16,
-    fontSize: 15,
-    color: '#fff',
+    fontSize: THEME.typography.fontSizeBody,
+    color: THEME.colors.textPrimary,
     marginBottom: 10,
+    borderWidth: 1,
+    borderColor: THEME.colors.divider,
   },
   errorText: {
     color: '#FF3B30',
@@ -412,24 +479,30 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   successText: {
-    color: '#34C759',
+    color: THEME.colors.brandGreen,
     fontSize: 14,
     marginBottom: 10,
   },
   registerButton: {
-    backgroundColor: '#007AFF',
-    borderRadius: 8,
+    backgroundColor: THEME.colors.brandGreen,
+    borderRadius: THEME.borderRadius.radiusPill,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 4,
   },
   registerButtonDisabled: {
-    backgroundColor: '#2a2a2a',
+    opacity: 0.4,
   },
   registerButtonText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#fff',
+    fontSize: THEME.typography.fontSizeBody,
+    fontWeight: THEME.typography.fontWeightBold,
+    color: THEME.colors.textWhite,
   },
-  inputHint: { fontSize: 11, color: '#666', marginTop: -6, marginBottom: 10, paddingLeft: 4 },
+  inputHint: {
+    fontSize: THEME.typography.fontSizeSmall,
+    color: 'rgba(255,255,255,0.6)',
+    marginTop: -6,
+    marginBottom: 10,
+    paddingLeft: 4,
+  },
 });

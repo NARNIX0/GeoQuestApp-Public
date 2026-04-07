@@ -1,13 +1,14 @@
 import { useCallback, useState } from 'react';
 
-import { API_KEY } from './constants';
+import { API_KEY, STORAGE_KEYS } from './constants';
 import useLoad from './useLoad';
-
-const PLACEHOLDER_EVENT_ID = 1;
+import { useStore } from './useStore';
 
 export default function useFinds() {
+  const [selectedEvent] = useStore(STORAGE_KEYS.CURRENT_EVENT);
   const [reloadToken, setReloadToken] = useState(0);
-  const endpoint = `/finds/events/${PLACEHOLDER_EVENT_ID}?key=${API_KEY}&reload=${reloadToken}`;
+  const eventId = selectedEvent?.EventID ?? null;
+  const endpoint = eventId ? `/finds/events/${eventId}?key=${API_KEY}&reload=${reloadToken}` : null;
   const [finds, , isLoading, , error] = useLoad(endpoint);
 
   const reload = useCallback(() => {
