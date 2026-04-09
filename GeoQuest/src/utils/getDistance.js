@@ -1,5 +1,6 @@
+// haversine formula — gives straight line distance in metres between two coords
 export default function getDistance(lat1, lon1, lat2, lon2) {
-  const R = 6371000;
+  const R = 6371000; // earth radius in metres
   const toRad = (deg) => (deg * Math.PI) / 180;
 
   const dLat = toRad(lat2 - lat1);

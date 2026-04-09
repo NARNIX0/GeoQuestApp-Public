@@ -1,3 +1,4 @@
+// returns compass bearing in degrees (0–360) from point 1 to point 2
 export default function getBearing(lat1, lon1, lat2, lon2) {
   const toRad = (deg) => (deg * Math.PI) / 180;
   const toDeg = (rad) => (rad * 180) / Math.PI;
@@ -11,10 +12,11 @@ export default function getBearing(lat1, lon1, lat2, lon2) {
     Math.cos(rLat1) * Math.sin(rLat2) -
     Math.sin(rLat1) * Math.cos(rLat2) * Math.cos(dLon);
 
-  const bearing = (toDeg(Math.atan2(x, y)) + 360) % 360;
+  const bearing = (toDeg(Math.atan2(x, y)) + 360) % 360;  // +360 divided 360 keeps the result positive
   return bearing;
 }
 
+// maps a raw bearing to a readable direction label
 export function bearingToLabel(bearing) {
   if (bearing >= 337.5 || bearing < 22.5) return 'North';
   if (bearing < 67.5) return 'North-East';
