@@ -53,7 +53,7 @@ export default function LeaderboardScreen() {
       <ScrollView contentContainerStyle={styles.listContent}>
         <View style={styles.card}>
           {rows.map((item, index) => {
-            const isCurrent = currentPlayer?.id === item?.PlayerUserID;
+            const isCurrent = currentPlayer?.PlayerID === item?.PlayerID;
             const playerName =
               item?.PlayerUser?.UserUsername ?? `Player ${item.PlayerUserID}`;
             const avatarUrl = item?.PlayerUser?.UserImageURL ?? null;

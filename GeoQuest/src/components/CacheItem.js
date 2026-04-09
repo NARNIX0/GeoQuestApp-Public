@@ -5,6 +5,9 @@ export default function CacheItem({ cache, isFound }) {
   return (
     <View style={styles.container}>
       <Text style={styles.name}>{cache?.CacheName}</Text>
+      {cache?.CachePoints != null && (
+        <Text style={styles.points}>⭐ {cache.CachePoints} pts</Text>
+      )}
       <Text
         style={[
           styles.status,
@@ -43,5 +46,10 @@ const styles = StyleSheet.create({
   statusNotFound: {
     backgroundColor: THEME.colors.divider,
     color: THEME.colors.textPrimary,
+  },
+  points: {
+    fontSize: THEME.typography.fontSizeSmall,
+    color: THEME.colors.accentGold,
+    marginBottom: 6,
   },
 });
