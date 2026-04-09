@@ -46,17 +46,17 @@ export default function CacheDetailScreen() {
   }, []);
 
   useEffect(() => {
-    Magnetometer.setUpdateInterval(300);
+    Magnetometer.setUpdateInterval(300);// 300ms is smooth enough without draining
     const sub = Magnetometer.addListener(({ x, y }) => {
       let heading = (Math.atan2(y, x) * 180) / Math.PI;
-      if (heading < 0) heading += 360;
+      if (heading < 0) heading += 360;// 'atan2' returns -180 to 180 normalise to 0- 360
       setDeviceHeading(heading);
     });
     return () => sub.remove();
   }, []);
 
   useEffect(() => {
-    if (!currentPlayer?.PlayerID || !selectedEvent?.EventID) return;
+    if (!currentPlayer?.PlayerID || !selectedEvent?.EventID) return;// check on load if this cache was already found avoids duplicate submissions
     api.get(`/finds/events/${selectedEvent.EventID}?key=${API_KEY}`).then((response) => {
       if (!response.isSuccess || !Array.isArray(response.result)) return;
       const existing = response.result.find(
@@ -80,7 +80,7 @@ export default function CacheDetailScreen() {
           )
         )
       : null;
-
+// subtract device heading from absolute bearing to get relative direction
   const directionLabel =
     userLocation !== null
       ? bearingToLabel(
@@ -93,7 +93,7 @@ export default function CacheDetailScreen() {
             deviceHeading +
             360) %
             360
-        )
+        )// +360 before mod stops negative wraparound
       : null;
 
   const isUnlocked = distance !== null && distance <= UNLOCK_THRESHOLD_METRES;
