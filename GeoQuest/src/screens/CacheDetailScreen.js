@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, Image, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Image, ScrollView, Pressable, StyleSheet, Linking } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import * as api from '../api/api';
@@ -157,6 +157,12 @@ export default function CacheDetailScreen() {
           {directionLabel !== null ? directionLabel : 'Calculating...'}
         </Text>
       </View>
+      <Pressable
+        style={styles.navigateButton}
+        onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${cache.CacheLatitude},${cache.CacheLongitude}`)}
+      >
+        <Text style={styles.navigateButtonText}>Navigate to Cache</Text>
+      </Pressable>
       <View style={[styles.unlockBox, userLocation === null ? styles.unlockBoxWaiting : isUnlocked ? styles.unlockBoxOpen : styles.unlockBoxLocked]}>
         <Text style={styles.unlockIcon}>{userLocation === null ? '📡' : isUnlocked ? '🔓' : '🔒'}</Text>
         <Text style={styles.unlockText}>
@@ -283,6 +289,19 @@ const styles = StyleSheet.create({
   compassValue: {
     fontSize: 22,
     fontWeight: THEME.typography.fontWeightBold,
+    color: THEME.colors.textPrimary,
+  },
+  navigateButton: {
+    backgroundColor: THEME.colors.cardSurface,
+    borderRadius: THEME.borderRadius.radiusCard,
+    padding: THEME.spacing.cardPadding,
+    alignItems: 'center',
+    marginTop: THEME.spacing.rowGap,
+    ...THEME.shadows.cardShadow,
+  },
+  navigateButtonText: {
+    fontSize: THEME.typography.fontSizeBody,
+    fontWeight: '600',
     color: THEME.colors.textPrimary,
   },
   unlockBox: {
