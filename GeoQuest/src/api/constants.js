@@ -1,4 +1,4 @@
-export const API_BASE = 'https://mark0s.com/geoquest/v1/api';
+export const API_BASE = 'https://mobile.madzs1mple.uk/geoquest/v1/api';
 export const API_KEY = 'pvj9g9';
 
 export const STORAGE_KEYS = {
